@@ -6,6 +6,7 @@ Lab work and the coursework chatbot for COMP3074 (University of Nottingham).
 
 | Folder | Contents |
 |---|---|
+| `chatbot/` | The coursework chatbot (QA dataset goes in `chatbot/data/`, not included) |
 | `labs/lab0/` | Lab 0: text preprocessing and a name-remembering chatbot |
 | `labs/lab1/` | Lab 1: TF-IDF search engine with cosine similarity |
 | `docs/` | Planning notes, including the checkpoint plan |

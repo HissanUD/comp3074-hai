@@ -63,7 +63,11 @@ Prompt design and conversational markers, context tracking, personalisation, err
 - L13 Advanced CUI design and checkpoint info
 
 ## Files
+- `chatbot/chatbot.py`: the checkpoint/coursework chatbot (Hissan's code only)
+- `chatbot/debug_test.py`: the one file Claude may write, for one bug test at a time
+- `chatbot/data/`: the QA dataset CSV goes here (gitignored)
 - `docs/checkpoint-plan.md`: step-by-step checkpoint plan
+- `docs/coursework-plan.md`: early ideas for the final coursework (wardrobe curation bot, due 9 December 2026). Not the final design; work on it only after the checkpoint and Labs 2–4
 - `docs/lab1-prep-activities.md`: Lab 1 prep sheet (local only, gitignored)
 - `labs/lab1/lab1_search_engine.py`: Lab 1 Part B search engine (B1–B5, B7 done; B6 pending)
 - `labs/lab0/lab0.py`, `labs/lab0/0_section6.py`: Lab 0 chatbot (name memory in `name.txt`)
