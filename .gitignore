@@ -7,6 +7,9 @@ __pycache__/
 datasets/
 data/
 
+# Course handouts (kept locally, not pushed)
+docs/lab1-prep-activities.md
+
 # Personal data saved by the chatbot
 name.txt
 

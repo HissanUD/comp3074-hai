@@ -1,7 +1,7 @@
 # COMP3074 Human-AI Interaction (University of Nottingham)
 
 Labs and coursework for this module. Lecturers: Dr Jeremie Clos, Prof. Joel Fischer, Dr Damian Eke.
-Current goal: the formative checkpoint on **Monday 16 November**. Follow `checkpoint-plan.md` in order.
+Current goal: the formative checkpoint on **Monday 16 November**. Follow `docs/checkpoint-plan.md` in order.
 
 ## Rules for Claude (follow exactly)
 The coursework AI policy says AI must not write the code or the report; doing so counts as academic misconduct. Claude may explain, help plan, and help find bugs.
@@ -63,8 +63,10 @@ Prompt design and conversational markers, context tracking, personalisation, err
 - L13 Advanced CUI design and checkpoint info
 
 ## Files
-- `lab1-prep-activities.md`: Lab 1 prep sheet
-- `lab1_search_engine.py`: Lab 1 Part B search engine (B1–B5, B7 done; B6 pending)
-- `lab0.py`: Lab 0 chatbot (name memory in `name.txt`)
-- `datasets/`: lab datasets
+- `docs/checkpoint-plan.md`: step-by-step checkpoint plan
+- `docs/lab1-prep-activities.md`: Lab 1 prep sheet (local only, gitignored)
+- `labs/lab1/lab1_search_engine.py`: Lab 1 Part B search engine (B1–B5, B7 done; B6 pending)
+- `labs/lab0/lab0.py`, `labs/lab0/0_section6.py`: Lab 0 chatbot (name memory in `name.txt`)
+- `datasets/`: lab datasets (gitignored)
+- GitHub: private repo https://github.com/HissanUD/comp3074-hai
 - The assessment brief and Lab 1 handout are not in this folder yet.
