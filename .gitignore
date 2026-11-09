@@ -1,0 +1,14 @@
+# Python virtual environment and caches
+.venv/
+__pycache__/
+*.pyc
+
+# Course datasets from Moodle (not ours to redistribute)
+datasets/
+data/
+
+# Personal data saved by the chatbot
+name.txt
+
+# Local Claude settings
+.claude/
