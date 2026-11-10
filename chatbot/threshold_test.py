@@ -1,5 +1,5 @@
 # Threshold test for the QA search in chatbot.py.
-# Written by Claude (AI) as a one-off testing tool. Not part of the submitted chatbot.
+# One-off testing tool. Not part of the submitted chatbot.
 # Run from anywhere:  python chatbot/threshold_test.py
 
 import os

@@ -12,6 +12,7 @@ import os
 my_stop_words = set(stopwords.words('english'))
 upper_search_threshold = 0.75
 lower_search_threshold = 0.5
+intent_threshold = 0.5
 posmap = {
     'ADJ' : 'a',
     'ADV' : 'r',
@@ -25,12 +26,20 @@ lemmer = WordNetLemmatizer()
 this_path = os.path.dirname(__file__)
 questions = []
 answers = []
+intents = []
+phrases = []
 
 with open(f"{this_path}/data/COMP3074-CW1-Dataset.csv",newline='',encoding='UTF-8') as csv_file:
     reader= csv.DictReader(csv_file)
     for row in reader:
         questions.append(row['Question'])
         answers.append(row['Answer'])
+
+with open(f"{this_path}/data/intents.csv",newline='',encoding='UTF-8') as csv_file:
+    reader= csv.DictReader(csv_file)
+    for row in reader:
+        intents.append(row['Intent'])
+        phrases.append(row['Phrase'])
         
 def preprocess(text):
     new_text = text
@@ -41,12 +50,26 @@ def preprocess(text):
                          else lemmer.lemmatize(word) for word,tag in tokens_no_sw ]
     return tokens_lemmatised
 
+def preprocess_intent(text):
+    new_text = text
+    tokens = word_tokenize(new_text)
+    post = nltk.pos_tag(tokens,tagset='universal')
+    tokens_no_sw = [(word.lower(),tag) for word,tag in post]
+    tokens_lemmatised = [lemmer.lemmatize(word,posmap[tag]) if tag in posmap.keys() 
+                         else lemmer.lemmatize(word) for word,tag in tokens_no_sw ]
+    return tokens_lemmatised
+
 vectorizer = CountVectorizer(analyzer=preprocess)
 tf_transformer = TfidfTransformer(use_idf=True,sublinear_tf=True)
+
+intent_vectorizer = CountVectorizer(analyzer=preprocess_intent)
 
 questions_matrix_raw = vectorizer.fit_transform(questions)
 questions_matrix = tf_transformer.fit_transform(questions_matrix_raw).toarray()
 number_of_docs = len(questions_matrix)
+
+intents_matrix = intent_vectorizer.fit_transform(phrases).toarray()
+number_intents = len(intents_matrix)
 
 
 def process_search(q):
@@ -91,12 +114,49 @@ def answer_question(top_doc):
         answer = "Bot: Sorry I did not understand what you mean"
     return answer
 
+def process_intent(q):
+    q_arr = [q]
+    matrix = intent_vectorizer.transform(q_arr).toarray()
+    return matrix[0]
 
+def search_intents(q):
+    search = process_intent(q)
+    if not search.any():
+        return [0.0]*number_of_docs
+    else:
+        similarity_scores = [1-spatial.distance.cosine(search,doc) if doc.any() else 0.0 for doc in intents_matrix]
+        return similarity_scores
 
+def match_intent(top_doc):
+    intent = ""
+    if top_doc[1]>=intent_threshold:
+        intent = intents[top_doc[0]]
+    else:
+        return 'question'
+    return intent
 
+def count_unknown_words(user_input):
+    # Words the intent vectorizer never saw in intents.csv are dropped by transform,
+    # so count them: many unknown words suggests a factual question, not an intent
+    tokens = preprocess_intent(user_input)
+    unknown = [token for token in tokens if token not in intent_vectorizer.vocabulary_]
+    return len(unknown)
 
-
-
+def route(user_input):
+    sim_scores = search_intents(user_input)
+    top_intent = rank_search(sim_scores)
+    intent = match_intent(top_intent)
+    qa_sim_scores = search_docs(user_input)
+    top_search = rank_search(qa_sim_scores)
+    if top_search[1] >= top_intent[1]:
+        return 'question'
+    elif count_unknown_words(user_input) >= 2 and intent != 'set_name':
+        return 'question'
+    else:
+        return intent
+    
+        
+    
 
 
 

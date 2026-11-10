@@ -35,7 +35,7 @@ The slides also say each intent must "produce a **coherent response** to the use
 
 ## How we work (same rules as always)
 
-- **You write all the code.** I explain, plan and help debug. That's the coursework's AI rule and your own rule.
+- **You write all the code.** AI may explain, plan and help debug. That's the coursework's AI rule and your own rule.
 - **Learn it by hand first, then code it** the way the coursework will.
 - **Only use tools from the course materials:** `word_tokenize`, the English stop words, `pos_tag` + `WordNetLemmatizer` (Lab 0), `CountVectorizer` + `TfidfTransformer` (Lab 1, 4.1 and 4.2), cosine with scipy or numpy (Lab 1, 6.1), the `while True` input loop and file handling (Lab 0), and the string methods in Lab 0 Table 2.
 - **Debugging:** ask "is this right?" and you get a Yes or No. With a No, you get one test in `debug_test.py` that prints `expected:` and `got:`. Hints only come when you say "I'm stuck".
@@ -65,7 +65,7 @@ Going by Lab 1, this will probably take you **15 to 25 hours**. You have 7 days,
 
 > **Why:** the QA tick needs the real dataset, and you can't build Step 3 properly without it.
 
-- [ ] Download the **QA dataset from Moodle**. Lecture 7 calls it "the QA dataset from Lab 2" and Lecture 13 says "from lab 3", but neither lab sheet contains it, so look in the Moodle sections for Labs 2 and 3. It isn't in the project files yet. Upload it here too, so I can see its format.
+- [ ] Download the **QA dataset from Moodle**. Lecture 7 calls it "the QA dataset from Lab 2" and Lecture 13 says "from lab 3", but neither lab sheet contains it, so look in the Moodle sections for Labs 2 and 3. Save it in `chatbot/data/`.
 - [ ] Open it and note: what format is it (CSV? something else?), what are the columns, and how many question–answer pairs are there? Is "What are stocks and bonds" (or something close) in it?
 - [ ] Make a new folder for the chatbot, with `chatbot.py`, a `data/` folder for the dataset, and `debug_test.py`.
 
@@ -137,7 +137,7 @@ Think about (this is for your report): why separate vectorizers for intents and 
 Write one function per intent:
 
 - [ ] **Greeting:** greet the user, and ask their name if you don't know it yet. If you already know it (saved in the file), welcome them back by name. Lecture 13 gives "Welcome back" and time-of-day greetings ("Good morning") as personalisation examples.
-- [ ] **Identity:** pull the name out of "my name is X" / "call me X". You can do this with Lab 0 Table 2 string methods. Store it in a variable (and a file if you want it to survive restarts, like your Lab 0 Ex 11). Watch out for the problems we found in your Ex 11: empty names, and the name ending up in several variables.
+- [ ] **Identity:** pull the name out of "my name is X" / "call me X". You can do this with Lab 0 Table 2 string methods. Store it in a variable (and a file if you want it to survive restarts, like your Lab 0 Ex 11). Watch out for the problems found in your Ex 11: empty names, and the name ending up in several variables.
 - [ ] **Ask name:** answer with their name, or say you don't know it yet and ask.
 - [ ] **Small talk:** a few sensible replies to "how are you" and similar. Fixed replies are fine here. Only QA has to come from the dataset. Use **conversational markers** (Lecture 11): acknowledgements ("Got it", "Thanks"), positive feedback ("Nice to hear that") and greetings.
 - [ ] **Discoverability:** list what your bot can do, in plain words, with an example of each. Lecture 11 treats **"help"** as a "universal": a command the user can always type. Make "help" trigger this too.
