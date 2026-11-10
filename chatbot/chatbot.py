@@ -12,10 +12,16 @@ import os
 my_stop_words = set(stopwords.words('english'))
 upper_search_threshold = 0.75
 lower_search_threshold = 0.5
+posmap = {
+    'ADJ' : 'a',
+    'ADV' : 'r',
+    'NOUN' : 'n',
+    'VERB' : 'v'
+}
 # Replies that count as "yes" when the bot asks the user to confirm a match
 yes_words = ['yes', 'y', 'yeah', 'yep', 'yup', 'ya', 'sure', 'correct', 
              'right', 'ok', 'okay', 'yes please']
-posmlemmer = WordNetLemmatizer()
+lemmer = WordNetLemmatizer()
 this_path = os.path.dirname(__file__)
 questions = []
 answers = []
