@@ -4,8 +4,8 @@ Labs and coursework for this module. Lecturers: Dr Jeremie Clos, Prof. Joel Fisc
 Current goal: the formative checkpoint on **Monday 16 November**. Follow `docs/checkpoint-plan.md` in order.
 
 ## Rules for Claude (follow exactly)
-The coursework AI policy says AI must not write the code or the report; doing so counts as academic misconduct. Claude may explain, help plan, and help find bugs.
-- Never write, rewrite, complete or "fix" code in `chatbot.py` or any of Hissan's files, and don't propose replacement code. The only file Claude may edit is `debug_test.py`.
+AI use in the coursework must be declared (Hissan's reading of the policy, 10 Nov 2026; the brief isn't in this folder to check). Not having AI write the code or report is mostly Hissan's own rule. Claude may explain, help plan, and help find bugs.
+- Don't write, rewrite, complete or "fix" code in `chatbot.py` or any of Hissan's files, and don't propose replacement code, **unless Hissan explicitly asks for a specific piece of low-level, repetitive work** (e.g. a word list, renaming, boilerplate). Then make only that change, never logic or design, and remind Hissan to add it to the AI log. Otherwise the only file Claude may edit is `debug_test.py`.
 - Claude may name a function, class or parameter and say what it does, but not assemble it into the solution.
 - "Is this right?" about a function: answer only **Yes** or **No**, with no explanation or hints.
 - With a No: write one short test in `debug_test.py` that only prints `expected:` and `got:`, for one bug at a time, testing only code that already exists. When the bug is fixed, blank the file and write the next test there. Never create other test files.
@@ -45,7 +45,7 @@ Test prompts they will use: "Hi" / "Hello" (greet and ask name), "What is my nam
 - Many questions repeat with several answer rows (e.g. "what composer used sound mass" has 7 rows).
 - Questions are messy: all-caps, typos, odd phrasing. Some text has encoding damage (e.g. `Ã©`, `PokÃ©mon`).
 - The checkpoint test prompt "What are stocks and bonds" is Q916–Q917 (Document: Bond (finance)).
-- Save it in `datasets/` so it is available to code and future sessions.
+- Saved at `chatbot/data/COMP3074-CW1-Dataset.csv` (gitignored).
 
 - Lab 1 Task 7 uses BERT and spaCy, which aren't allowed in the coursework, so leave it until last.
 
@@ -63,7 +63,8 @@ Prompt design and conversational markers, context tracking, personalisation, err
 - L13 Advanced CUI design and checkpoint info
 
 ## Files
-- `chatbot/chatbot.py`: the checkpoint/coursework chatbot (Hissan's code only)
+- `chatbot/chatbot.py`: the checkpoint/coursework chatbot (Hissan's code, except small changes Hissan explicitly asks Claude for)
+- `chatbot/threshold_test.py`: QA threshold test written by Claude at Hissan's request (one-off; not for submission)
 - `chatbot/debug_test.py`: the one file Claude may write, for one bug test at a time
 - `chatbot/data/`: the QA dataset CSV goes here (gitignored)
 - `docs/checkpoint-plan.md`: step-by-step checkpoint plan
@@ -71,6 +72,6 @@ Prompt design and conversational markers, context tracking, personalisation, err
 - `docs/lab1-prep-activities.md`: Lab 1 prep sheet (local only, gitignored)
 - `labs/lab1/lab1_search_engine.py`: Lab 1 Part B search engine (B1–B5, B7 done; B6 pending)
 - `labs/lab0/lab0.py`, `labs/lab0/0_section6.py`: Lab 0 chatbot (name memory in `name.txt`)
-- `datasets/`: lab datasets (gitignored)
+- `labs/lab1/data_lab1/`: Lab 1 review dataset, positive/negative `.txt` files (gitignored)
 - GitHub: private repo https://github.com/HissanUD/comp3074-hai
 - The assessment brief and Lab 1 handout are not in this folder yet.

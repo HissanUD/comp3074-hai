@@ -4,7 +4,7 @@ __pycache__/
 *.pyc
 
 # Course datasets from Moodle (not ours to redistribute)
-datasets/
+data_lab1/
 data/
 
 # Course handouts (kept locally, not pushed)
@@ -12,6 +12,7 @@ docs/lab1-prep-activities.md
 
 # Personal data saved by the chatbot
 name.txt
+chatbot/user_data
 
 # Local Claude settings
 .claude/
