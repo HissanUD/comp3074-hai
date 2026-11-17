@@ -125,11 +125,118 @@ Each entry: the decision, the reason, and the lecture it links to.
 - **Bugs found while building `route`, worth knowing:** comparing whole `(index, score)` tuples compares the *index* first, not the score; and `is not` checks object identity, not text, so `intent is not 'set_name'` was always True (use `!=`).
 - **Links:** Lecture 4 (bag of words: the vocabulary is fixed when fitting; Lab 1 B6); dialogue management / routing to handlers (checkpoint tick 2).
 
+### 18. Small talk: one friendly fixed reply
+- **Decision (17 Nov):** "I'm doing well, thanks for asking[, Hissan]! Ask me a question whenever you're ready."
+- **Why:** fixed replies are fine for small talk (only QA must come from the dataset). It uses conversational markers (an acknowledgement, "thanks for asking"; Lecture 11), uses the name when known (personalisation), and points back to the bot's main ability (discoverability).
+- **Deliberately not asked back** ("How about you?"): the user would answer things like "I'm not good", which needs negation handling (Lecture 13). Possible later improvement; varying replies with `random.choice` is another (standard library, not in the labs).
+
+### 19. Help lists every ability with an example to copy
+- **Decision (17 Nov):** "help" / "what can you do" lists: answer questions ("What are stocks and bonds?"), remember your name ("call me Sam"), tell you your name ("What is my name?"), chat ("How are you?"), plus "help" and "exit". Uses the name when known.
+- **Why:** discoverability: users can't see what a conversational interface can do, so the bot has to tell them. Concrete examples show *how* to phrase each request, and the examples are phrasings the bot is known to route correctly. "help" works at any time, as a universal command (Lecture 11).
+- **Links:** Lecture 11 (discoverability, "help" as a universal); checkpoint tick 6.
+
+### 20. Main loop: the bot speaks first, then route → handler
+- **Decision (17 Nov):** `main` opens with the greeting handler (asks a new user's name, welcomes a returning user). Each input is routed by `route` and passed to the matching handler; every handler takes `user_input` and returns the reply, and `main` prints it. QA is wrapped in `question_handler(user_input)` so all branches look the same.
+- **Why:** the bot taking the first turn sets expectations and gets the name early (identity tick; Lecture 13 personalisation). One loop with one routing step is the dialogue manager (checkpoint tick 1 and 2).
+- **Error handling:** empty input gets "Sorry, I didn't catch that. Type "help" to see what I can do." instead of a search. QA's low-confidence reply now says what the bot can do instead of only "I did not understand" (Lecture 11: don't blame the user, say what you do understand, reprompt).
+- **Full scripted test (17 Nov):** new user → name asked → "Hissan" saved → Hi / What is my name / How are you / What can you do / What are stocks and bonds all handled correctly; empty input and "!!!" don't crash; "call me Sam" changes the name; exit works.
+
+### 21. One shared `ask_for_name` for every place the bot asks for a name
+- **Problem found in stress testing (17 Nov):** when the user asked "What is my name" before giving one, the bot asked "What should I call you?", but a bare reply like "Hissan" went through `route` and was sent to `'question'` → "Sorry, I don't know the answer to that." The greeting didn't have this problem because it read the reply in place.
+- **Fix:** the ask-and-read logic moved out of `greeting_handler` into `ask_for_name(question)`, used by both `greeting_handler` and `ask_name_handler`. Whenever the bot asks for a name, it reads the answer straight away (context tracking, Lecture 13). One copy of the logic means both places behave the same.
+- **After the fix:** "What is my name" → "What should I call you?" → "Hissan" → "Nice to meet you, Hissan!" → "What is my name" → "Your name is Hissan."
+
+---
+
+## Testing
+
+### Checkpoint conversation (17 Nov)
+A full scripted run as a brand-new user (temporary folder, so no saved name), covering the five TA test prompts:
+
+| User | Bot |
+|---|---|
+| *(bot speaks first)* | Hello! What's your name? |
+| Hissan | Nice to meet you, Hissan! |
+| Hi | Hello again, Hissan! How can I help you today? |
+| What is my name | Your name is Hissan. |
+| How are you | I'm doing well, thanks for asking, Hissan! Ask me a question whenever you're ready. |
+| What can you do | Here's what I can do, Hissan: (list of abilities with examples) |
+| What are stocks and bonds | In finance, a bond is an instrument of indebtedness of the bond issuer to the holders. |
+| call me Sam | Nice to meet you, Sam! |
+| what is my name | Your name is Sam. |
+| exit | Goodbye! |
+
+All six checkpoint ticks work in one run.
+
+### Stress testing (17 Nov)
+Inputs chosen to try to break the bot, run as a new user and in different orders. **No crashes.**
+
+| Input | Bot's response | Result |
+|---|---|---|
+| Empty reply when asked for a name | "No problem! You can tell me later by saying "call me ..."." Nothing saved | ✅ |
+| "What is my name" before giving a name | "I don't know your name yet. What should I call you?" | ✅ |
+| A bare name ("Hissan") in reply to that | Before the fix: routed to QA, "Sorry, I don't know the answer to that." After: name saved | ❌ → ✅ (decision 21) |
+| Empty input / only spaces in the main loop | "Sorry, I didn't catch that. Type "help" to see what I can do." | ✅ |
+| Only punctuation (`?!.,`) | "Sorry, I don't know the answer to that. Try rephrasing it, or type "help"…" | ✅ |
+| Only numbers (`12345`) | Same friendly fallback | ✅ |
+| A very long sentence (~1,500 characters about stocks and bonds) | Answered from QA (bond answer), no slowdown or crash | ✅ |
+| "my name is" with nothing after it | "Sorry, I didn't catch your name. What should I call you?" Saved name kept | ✅ |
+| "my name is Hissan Uddin" (two-word name) | Routed to set_name, full name saved | ✅ |
+| Changing the name ("call me Sam" after "Hissan") | New name saved and used | ✅ |
+| "help" before a name is known | Help list without a name | ✅ |
+| Prompts in a different order (name question first, greeting last) | All handled correctly | ✅ |
+
+### Handler and helper tests (17 Nov)
+Each function was tested on its own before being connected to `main`. Name tests ran in a temporary folder so the real `user.txt` wasn't touched.
+
+**`get_user_name` / `save_user_name`**
+
+| Situation | Result |
+|---|---|
+| No `user_data/` folder at all (fresh copy) | `get_user_name` → `None`, no crash (before the fix: `FileNotFoundError`) |
+| `user.txt` exists but is empty | `None` |
+| `save_user_name("Hissan")` in a fresh folder | folder and file created, `get_user_name` → `'Hissan'` |
+| `save_user_name("Sam")` afterwards | replaces the old name → `'Sam'` |
+
+**Name extraction in `set_name_handler`**
+
+| Input | Name extracted |
+|---|---|
+| my name is Hissan | `Hissan` |
+| My name is Hissan Uddin! | `Hissan Uddin` (capital "My" matched, "!" removed) |
+| You can call me Sam. | `Sam` (longest trigger used, "." removed) |
+| hi, my name is Hissan | `Hissan` (trigger not at the start) |
+| I'm called Hissan | `Hissan` |
+| call me | empty → "Sorry, I didn't catch your name…", saved name kept |
+| hello | empty (no trigger) |
+
+Bugs found and fixed on the way: the search was case-sensitive, it only matched at the very start (`pos == 0`), the result of `strip()` was thrown away, the loop didn't stop at the first match, the reply was missing ", " ("Nice to meet youHissan"), and an empty name returned `None`.
+
+**`greeting_handler`**
+
+| Situation | Reply | Saved |
+|---|---|---|
+| New user answers "Hissan" | Nice to meet you, Hissan! | `Hissan` |
+| New user answers "my name is Hissan Uddin" | Nice to meet you, Hissan Uddin! | `Hissan Uddin` |
+| New user answers "Sam!" | Nice to meet you, Sam! | `Sam` |
+| New user answers nothing | No problem! You can tell me later… | nothing |
+| Returning user | Hello again, Sam! How can I help you today? | — |
+
+**`ask_name_handler`, `small_talk_handler`, `help_handler`**: each tested with and without a saved name. The name appears in the reply only when it's known ("Your name is Hissan." / "I'm doing well, thanks for asking, Hissan!" / "Here's what I can do, Hissan:"), and the unknown-name versions read naturally.
+
+Earlier test results: QA thresholds (decision 8), intent preprocessing (decision 13), routing (decision 17: 27 of 28 inputs, plus the bugs found while building `route`).
+
 ---
 
 ## Identity and data
 
-### 18. Store the user's name in `chatbot/user_data/`, kept out of git
+### 22. Store the user's name in `chatbot/user_data/`, kept out of git
+- **Extracting the name (`set_name_handler`):** the `set_name` phrases from `intents.csv` are reused as triggers (one list, nothing to keep in sync), tried longest first so "you can call me Sam" isn't cut at "call me". The trigger is found in a lowercase copy, but the name is cut from the original input to keep its capitals. Punctuation is stripped ("Sam." → "Sam").
+- **Empty name is never saved:** "call me" on its own gets "Sorry, I didn't catch your name. What should I call you?" and the saved name is kept, so a half-finished sentence can't wipe it out (error handling / reprompt, Lecture 11).
+- **Asking for an unknown name:** "What should I call you? (e.g. "call me Sam")": a constrained prompt with an example, so the user's reply uses a trigger phrase and routes to `set_name` (Lecture 11, prompt design).
+- **Greeting (`greeting_handler`):** a returning user gets "Hello again, Hissan!" (personalisation, "welcome back", Lecture 13). A new user is asked for their name, and the reply is read straight away inside the handler. Most people answer with just "Hissan", which has no trigger phrase, so `route` wouldn't send it to `set_name`. Reading it in place is context tracking (Lecture 13), the same approach as the QA yes/no. A reply with a trigger ("my name is Hissan") is passed to `set_name_handler`; an empty reply saves nothing and tells the user how to give it later.
+  - Known limitation: any non-empty reply is saved as the name (e.g. "I'd rather not say"). A word limit could guard against this later.
+- **Missing file = no name yet:** `get_user_name` returns `None` when `user.txt` doesn't exist (first run, or a fresh copy where `user_data/` is gitignored) or is empty, instead of crashing.
 - **Why:** it's personal data, so it isn't pushed to GitHub. One file for the current user is enough for the checkpoint. Several users or more data per user would need one file per user or SQLite (Lab 0 section 4.1.3).
 - **Links:** Lecture 12 (Privacy by Design).
 
@@ -150,3 +257,16 @@ Each entry: the decision, the reason, and the lecture it links to.
 | 10 Nov | Added the phrase "i'm called" to `intents.csv` |
 | 10 Nov | Wrote the `count_unknown_words` function in `chatbot.py` (at my request) |
 | 10 Nov | Wrote the bug tests for `route` and the 28-input routing test in `debug_test.py` |
+| 17 Nov | Added the missing-file check (`os.path.exists`) to my `get_user_name` |
+| 17 Nov | Wrote `save_user_name` (creates `user_data/` if missing, writes the name) |
+| 17 Nov | Wrote the `name_triggers` list (set_name phrases, longest first) |
+| 17 Nov | Fixed the trigger loop in my `set_name_handler` (lowercase search, any position, keep the stripped result, break) |
+| 17 Nov | Fixed the reply text and added the empty-name `else` in `set_name_handler` |
+| 17 Nov | Wrote empty skeletons (def line, TODO comment, placeholder return) for `ask_name_handler`, `greeting_handler`, `small_talk_handler`, `help_handler` |
+| 17 Nov | Wrote `ask_name_handler` |
+| 17 Nov | Wrote `greeting_handler` |
+| 17 Nov | Wrote `small_talk_handler` |
+| 17 Nov | Wrote `help_handler` |
+| 17 Nov | Rewrote `main` (greet first, empty-input reprompt, route → handler), added `question_handler`, reworded the QA error messages |
+| 17 Nov | Ran the checkpoint conversation and stress tests, and wrote up the Testing section |
+| 17 Nov | Moved the ask-and-read name logic into `ask_for_name`, used by `greeting_handler` and `ask_name_handler` |

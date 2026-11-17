@@ -1,0 +1,47 @@
+Intent,Phrase
+greeting,hi
+greeting,hello
+greeting,hey
+greeting,hiya
+greeting,hello there
+greeting,hi there
+greeting,good morning
+greeting,good afternoon
+greeting,good evening
+greeting,greetings
+set_name,my name is
+set_name,call me
+set_name,i am called
+set_name,i'm called
+set_name,you can call me
+set_name,my name's
+set_name,i go by
+set_name,people call me
+set_name,change my name to
+ask_name,what is my name
+ask_name,what's my name
+ask_name,do you know my name
+ask_name,who am i
+ask_name,what did i say my name was
+ask_name,can you tell me my name
+ask_name,do you remember my name
+ask_name,what do you call me
+small_talk,how are you
+small_talk,how are you doing
+small_talk,how's it going
+small_talk,how are things
+small_talk,are you ok
+small_talk,how do you feel
+small_talk,what's up
+small_talk,how has your day been
+small_talk,are you having a good day
+help,help
+help,what can you do
+help,what do you do
+help,what are you able to do
+help,how can you help me
+help,what can i ask you
+help,show me what you can do
+help,what are your features
+help,what can you help with
+help,i need help
