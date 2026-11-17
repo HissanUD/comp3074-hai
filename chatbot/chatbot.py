@@ -42,6 +42,7 @@ posmap = {
 # Replies that count as "yes" when the bot asks the user to confirm a match
 yes_words = ['yes', 'y', 'yeah', 'yep', 'yup', 'ya', 'sure', 'correct',
              'right', 'ok', 'okay', 'yes please']
+no_words = ['no', 'n', 'nope', 'nah', 'no thanks', 'no thank you', 'not now', 'not right now', 'maybe later', 'later', 'not today', "i'm good", 'im good', "i'm fine", 'im fine', 'no need', 'skip']
 lemmer = WordNetLemmatizer()
 
 # Folder this file is in, so data paths work whichever folder the bot is run from

@@ -152,6 +152,102 @@ Each entry: the decision, the reason, and the lecture it links to.
 
 ---
 
+## Wardrobe transaction (final coursework)
+
+### 23. Scope: the outfit task first, the wardrobe-gaps task only if there's time
+- **Decision (17 Nov):** build Task 1 (an outfit for an occasion: gather details → suggest → confirm or swap → save) properly first. Task 2 (what to add to my wardrobe) only if there's time by about 28 November.
+- **Why:** about 25 hours of coding are left, and each deliverable gets the mark of its weakest criterion, so one robust, well-tested transaction is better than two weaker ones.
+
+### 24. The outfit task collects three details: occasion, weather, style
+- **Decision (17 Nov):** occasion, weather and style are required. Colour may be an optional preference. Budget is dropped.
+- **Why:** three details are enough for a real multi-turn transaction (slot filling, context tracking, reprompts) without doubling the dialogue and test work. Each extra detail means another prompt, another reprompt and more test cases.
+
+### 25. The catalogue and saved outfits are stored in SQLite
+- **Decision (17 Nov):** use `sqlite3` (Lab 0 section 4.1.3) for the clothing catalogue and saved outfits, instead of CSV files.
+- **Why (from the coursework plan):** structured fields (category, colour, occasion, weather, style) can be filtered with SQL, e.g. "only shoes for a formal occasion", and saved outfits persist between sessions. SQLite is standard library and taught in the labs.
+
+### 26. The bot offers outfit help at the greeting, then again every 5 other intents
+- **Decision (17 Nov):** the bot's main purpose is helping with outfits, so the greeting offers it ("do you need help planning an outfit?"). If the user says no, the bot doesn't push. It offers again after every 5 other intents, so it stays "still here" without nagging.
+- **Why:** offering the main task up front is discoverability (Lecture 11: tell users what they can do next). Backing off after a "no" respects the user. Counting turns, not time, because a command-line bot has no sense of time between messages.
+- **Needs:** state that remembers the offer was declined and counts intents since then (context tracking).
+- **Replies to the offer (17 Nov):** a `no_words` list (like `yes_words`) for declining. Anything else that isn't a yes or a no is treated as an unrelated request and routed to its intent as normal.
+- **Still to decide:** whether the wording changes each time (Lecture 11: avoid repeating the same prompt), and whether the offers stop once the user has done an outfit.
+
+### 27. Weather levels (in progress)
+- **Decision (17 Nov):** weather is described by **five** temperature levels, each with a typical outer layer:
+  - **scorching:** the hottest level (added 17 Nov). Same items as warm, but with a **higher weight on shorts, skirts and similar light items**, so they're preferred over jeans and trousers (not forced)
+  - **warm / sunny:** short-sleeved T-shirt, any type of bottoms
+  - **mild:** a hoodie or a sweater (treated as the same warmth)
+  - **cold:** a puffer jacket or a coat
+  - **very cold:** layers, a hoodie or sweater **under** a coat or puffer
+- **Items can suit more than one level:** e.g. a puffer jacket works for cold **and** very cold, so each catalogue item will be tagged with every weather level it suits (not just one).
+- **Layering:** "very cold" outfits have two upper layers (a mid layer under an outer layer), so an outfit is not always just top + bottom + shoes. The outfit structure needs room for an optional mid layer and outer layer.
+- **Outfit contents (17 Nov):** top + bottom + shoes, plus an outer layer when cold, plus a mid layer under it when very cold. If the user wants a **dress**, it replaces both top and bottom. **Tights** are added under a dress only if the user wants them.
+- **When dresses are suggested (17 Nov):** only for "special" occasions like parties and date night (for womenswear or mix users), not for everyday outfits. Done through the new **smart casual** dress code (decision 28): dresses are tagged smart casual, so they come up exactly for those occasions.
+- **Changed (17 Nov):** first version had mild = sweater, cold = hoodie, freezing = puffer. Changed because hoodies and sweaters are about equally warm.
+- **Rain (17 Nov):** rain doesn't change the outfit or anything else. If it's rainy, the bot just adds a tip to take an umbrella or raincoat as a precaution. (So the raincoat item type works as a suggestion in that tip, not as part of the outfit.)
+- **The bot only reacts to rain if the user mentions it** (e.g. "it's cold and rainy"). It never asks, so there's no extra question.
+- **Everyday weather words → level (17 Nov):**
+
+  | Word | Level | Word | Level |
+  |---|---|---|---|
+  | hot | warm | chilly | cold |
+  | boiling | scorching | cool | cold |
+  | sunny | warm | nippy | cold |
+  | nice | mild | cold | cold |
+  | fresh | mild | freezing | very cold |
+  | | | snowing | very cold |
+  | | | icy | very cold |
+
+  Plus the level names themselves (scorching, warm, mild, cold, very cold). More synonyms can be added later.
+
+### 28. Occasions map to dress codes (in progress)
+- **Decision (17 Nov):** the user names an **occasion** (the event); each occasion maps to a **dress code**, and the catalogue items are tagged by dress code.
+- **Dress codes so far:** casual, sporty casual, sporty (e.g. gym), business casual, business formal.
+- **Why:** users say the event ("I have an interview"), not the dress code, so the bot translates it. Tagging items by dress code keeps the catalogue small: several occasions can share one dress code.
+- **Occasions (17 Nov), 19 kept:** everyday/errands, work/office, job interview, business meeting/presentation, gym/workout, running/jogging, hiking/outdoor walk, date night, night out/club, house party, dinner at a restaurant, wedding (guest), funeral, graduation/ceremony, university/lectures, travel/airport, family gathering, festival/concert, brunch with friends. (Religious service removed.)
+- **Special occasions:** weddings, funerals and graduations get **predetermined outfits** instead of going through the dress-code mapping, because none of the five dress codes fits them well.
+  - **One fixed outfit each, no changes (17 Nov):** the weather doesn't change it, and the user can't swap items. Simplest option. Known limitation: a fixed outfit can't adapt to cold weather (no added coat), so the report should mention it.
+- **Occasion → dress code (17 Nov).** C = casual, SC = sporty casual, S = sporty, SM = smart casual, BC = business casual, BF = business formal:
+
+  | Occasion | Dress code | Occasion | Dress code |
+  |---|---|---|---|
+  | Everyday / errands | C or SC | Night out / club | SM |
+  | Work / office | BC or BF, depending on what the user says | House party | SM |
+  | Job interview | BF | Restaurant dinner | SM |
+  | Business meeting | BF | University / lectures | C, SC or BC |
+  | Gym / workout | S | Travel / airport | C |
+  | Running / jogging | S | Family gathering | C or BC |
+  | Hiking / outdoor walk | S | Festival / concert | C |
+  | Date night | SM | Brunch with friends | SM |
+
+- **Occasions with two possible codes** need the bot to ask a follow-up question (e.g. "Is your workplace business casual or more formal?"). That's **disambiguation**, a design principle in Lecture 13.
+- **New dress code: smart casual (SM) (17 Nov):** "going-out" clothes: casual, but fancier (e.g. dark jeans, shirts, dresses, nicer shoes). Used for parties and date night. A separate tag was chosen over "casual with extra weight on fancy items", because a tag is simpler to build and explain, and "fancy" would need defining per item anyway. Items can carry several codes (e.g. jeans = casual and smart casual). Occasions moved to it: night out, house party, date night, restaurant dinner, brunch with friends.
+- Changed (17 Nov): gym, running and hiking moved from sporty casual (SC) to sporty (S), and lectures can also be SC.
+- **"Style" = the dress-code choice (17 Nov):** the third detail from decision 24 is no longer a separate personal-taste question. The bot only asks about style when the occasion has **more than one possible dress code** (e.g. work: business casual or formal). For occasions with one code, it isn't asked at all.
+- **Unusual choices:** if the user asks for a style that doesn't suit the occasion (e.g. sporty for a job interview), the bot advises one of the usual options instead. If the user insists, the bot goes with their choice. The user stays in control, and the advice is a gentle explicit confirmation ("Are you sure? Interviews are usually business formal").
+  - **How it works (17 Nov):** the bot asks once, e.g. "Are you sure you want to go for that style on this occasion? Wouldn't one of these be more appropriate: …?". Then it does what the user says: if they pick one of the suggested options, use that; if they double down on their own choice, use theirs. The bot asks only once and never argues twice.
+
+### 29. Ask for a clothing preference, not gender
+- **Decision (17 Nov):** the bot asks which kind of clothes to suggest (menswear, womenswear, or a mix) instead of asking the user's gender.
+- **Why:** clothing differs (dresses, suits, cuts), so the bot needs to filter, but it only needs to know about **clothes**, not identity. Asking gender is sensitive, can exclude non-binary people, and collects more personal data than needed (Privacy by Design, Lecture 12). Never guess it from the name.
+- **Implications:** the catalogue needs a menswear/womenswear/unisex tag (roughly doubling the items to tag). The preference should be skippable ("no preference" = a mix), remembered like the name, and changeable later.
+- **Item types (17 Nov), 28:** hoodie, sweater, t-shirt, graphic t-shirt, shirt, polo, blouse, jeans, trousers, chinos, joggers, shorts, skirt, dress, suit jacket, blazer, coat, puffer jacket, raincoat, trainers, smart shoes, boots, heels, sports shirt, leggings, plus **ballet flats, crop top, tights** (added).
+- **Tagging:** most items are **unisex**. Only items typically sold as womenswear are tagged as womenswear: **skirt, blouse, dress, heels, leggings, ballet flats, crop top, tights** (17 Nov), because women already wear the items men wear. So: menswear preference = unisex items only; womenswear = unisex + womenswear items; a mix = everything.
+- **"A mix" (17 Nov):** means no filter, so items come from the whole catalogue. The bot doesn't ask which items the user likes. Instead, the profile is learned from what the user does (see decision 30). Asking for liked items was considered, but it needs free-text list parsing and negation handling (about 3–5 extra hours).
+
+### 30. The user profile is learned from behaviour, by item type
+- **Decision (17 Nov):** the bot builds the profile from what the user does (implicit feedback), not by asking:
+  - swapping an item away → a **dislike** for that item's type
+  - keeping and saving an outfit → **likes** for the types in it
+- **Remembered at the level of item type** (e.g. hoodie, shirt, graphic shirt, jeans, trousers), not colours or specific designs. Learns faster from fewer swaps, and keeps the catalogue tags simple.
+- **Used for:** when several items fit the occasion, weather and clothing preference, prefer liked types and avoid disliked ones.
+- **Cold start:** a brand-new user has no likes or dislikes, so suggestions use only occasion, weather and clothing preference. Worth discussing in the report.
+- **Colours, later:** if the user names colours ("something in black"), those are added to the profile too, but with a **lower weight than item types**. Type preferences matter more than colour when ranking items.
+- **Links:** Lab 3 section 3.1 ("User preferences": adapting content to user profiles and feedback, e.g. thumbs up/down); personalisation (Lecture 13).
+
+---
+
 ## Testing
 
 ### Checkpoint conversation (17 Nov)
@@ -292,3 +388,4 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 | 17 Nov | Ran the checkpoint conversation and stress tests, and wrote up the Testing section |
 | 17 Nov | Moved the ask-and-read name logic into `ask_for_name`, used by `greeting_handler` and `ask_name_handler` |
 | 17 Nov | Added comments and section headers throughout `chatbot.py` (to be rewritten in my own words) |
+| 17 Nov | Suggested the words for the `no_words` list (typed into the code by me) |
