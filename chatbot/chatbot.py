@@ -1,3 +1,10 @@
+# COMP3074 checkpoint chatbot
+# A command-line chatbot that:
+#   - matches the user's input to an intent by similarity (greeting, set_name, ask_name, small_talk, help)
+#   - answers factual questions from the QA dataset (TF-IDF + cosine similarity)
+#   - remembers the user's name between sessions
+# Run with: python chatbot.py   (type "exit" to quit)
+
 import csv
 import nltk
 from nltk.corpus import stopwords
@@ -8,11 +15,24 @@ from scipy import spatial
 import os
 
 
+# ---------------------------------------------------------------------------
+# Settings
+# ---------------------------------------------------------------------------
 
+# NLTK's English stop word list, used by the QA preprocessing only
 my_stop_words = set(stopwords.words('english'))
+
+# QA confidence tiers (three-tiered confidence, Lecture 11):
+# score >= upper -> answer straight away, between the two -> ask "did you mean?", below lower -> reprompt.
+# Values chosen from the threshold test (see docs/design-decisions.md, decision 8)
 upper_search_threshold = 0.75
 lower_search_threshold = 0.5
+
+# Minimum similarity for an input to count as one of the intents; below it, the input goes to QA
 intent_threshold = 0.5
+
+# Maps the universal POS tags to the tags WordNetLemmatizer expects (Lab 0),
+# so verbs are lemmatised as verbs ("is" -> "be") instead of as nouns
 posmap = {
     'ADJ' : 'a',
     'ADV' : 'r',
@@ -20,21 +40,35 @@ posmap = {
     'VERB' : 'v'
 }
 # Replies that count as "yes" when the bot asks the user to confirm a match
-yes_words = ['yes', 'y', 'yeah', 'yep', 'yup', 'ya', 'sure', 'correct', 
+yes_words = ['yes', 'y', 'yeah', 'yep', 'yup', 'ya', 'sure', 'correct',
              'right', 'ok', 'okay', 'yes please']
 lemmer = WordNetLemmatizer()
+
+# Folder this file is in, so data paths work whichever folder the bot is run from
 this_path = os.path.dirname(__file__)
+
+
+# ---------------------------------------------------------------------------
+# Loading the data
+# ---------------------------------------------------------------------------
+
+# QA dataset: questions[i] and answers[i] are a matching pair (parallel lists, so the
+# list index works as the id, and repeated questions with different answers are all kept)
 questions = []
 answers = []
+# Intent examples: phrases[i] is an example utterance, intents[i] is the intent it belongs to
 intents = []
 phrases = []
 
+# Load the QA pairs from the CSV file (QA is not hard-coded).
+# csv.DictReader handles answers that contain commas inside quotes; UTF-8 avoids decode errors on Windows
 with open(f"{this_path}/data/COMP3074-CW1-Dataset.csv",newline='',encoding='UTF-8') as csv_file:
     reader= csv.DictReader(csv_file)
     for row in reader:
         questions.append(row['Question'])
         answers.append(row['Answer'])
 
+# Load the intent example phrases (one "Intent,Phrase" row per example)
 with open(f"{this_path}/data/intents.csv",newline='',encoding='UTF-8') as csv_file:
     reader= csv.DictReader(csv_file)
     for row in reader:
@@ -46,29 +80,47 @@ with open(f"{this_path}/data/intents.csv",newline='',encoding='UTF-8') as csv_fi
 name_triggers = [phrase for i, phrase in enumerate(phrases) if intents[i] == 'set_name']
 name_triggers.sort(key=len, reverse=True)
 
+
+# ---------------------------------------------------------------------------
+# Preprocessing (NLP pipeline, Lecture 3 / Lab 0)
+# ---------------------------------------------------------------------------
+
+# QA preprocessing: tokenise, POS-tag, lowercase, remove stop words and non-alphabetic tokens,
+# then lemmatise. Keeps the content words ("stock", "bond") that identify a factual question.
 def preprocess(text):
     new_text = text
     tokens = word_tokenize(new_text)
     post = nltk.pos_tag(tokens,tagset='universal')
     tokens_no_sw = [(word.lower(),tag) for word,tag in post if word.lower() not in my_stop_words and word.isalpha()]
-    tokens_lemmatised = [lemmer.lemmatize(word,posmap[tag]) if tag in posmap.keys() 
+    tokens_lemmatised = [lemmer.lemmatize(word,posmap[tag]) if tag in posmap.keys()
                          else lemmer.lemmatize(word) for word,tag in tokens_no_sw ]
     return tokens_lemmatised
 
+# Intent preprocessing: same as above but KEEPS stop words. Short commands like
+# "how are you" or "what can you do" are made only of stop words, so removing them
+# would leave an empty vector (decision 13).
 def preprocess_intent(text):
     new_text = text
     tokens = word_tokenize(new_text)
     post = nltk.pos_tag(tokens,tagset='universal')
     tokens_no_sw = [(word.lower(),tag) for word,tag in post]
-    tokens_lemmatised = [lemmer.lemmatize(word,posmap[tag]) if tag in posmap.keys() 
+    tokens_lemmatised = [lemmer.lemmatize(word,posmap[tag]) if tag in posmap.keys()
                          else lemmer.lemmatize(word) for word,tag in tokens_no_sw ]
     return tokens_lemmatised
 
+
+# ---------------------------------------------------------------------------
+# Vector spaces (bag of words, Lecture 4 / Lab 1)
+# ---------------------------------------------------------------------------
+
+# QA: counts of the preprocessed questions, then TF-IDF weighting (log-scaled TF)
 vectorizer = CountVectorizer(analyzer=preprocess)
 tf_transformer = TfidfTransformer(use_idf=True,sublinear_tf=True)
 
+# Intents: a separate vectorizer with its own preprocessing; plain counts for the checkpoint
 intent_vectorizer = CountVectorizer(analyzer=preprocess_intent)
 
+# Fit ONCE on the stored text; user input is only ever transformed into this space (Lab 1 B6)
 questions_matrix_raw = vectorizer.fit_transform(questions)
 questions_matrix = tf_transformer.fit_transform(questions_matrix_raw).toarray()
 number_of_docs = len(questions_matrix)
@@ -77,12 +129,19 @@ intents_matrix = intent_vectorizer.fit_transform(phrases).toarray()
 number_intents = len(intents_matrix)
 
 
+# ---------------------------------------------------------------------------
+# Question answering (search as similarity, Lab 1 Task 8)
+# ---------------------------------------------------------------------------
+
+# Turn the user's query into a TF-IDF vector in the questions' vector space
 def process_search(q):
     q_arr = [q]
     matrix = vectorizer.transform(q_arr)
     tf_matrix = tf_transformer.transform(matrix).toarray()
     return tf_matrix[0]
 
+# Cosine similarity between the query and every stored question.
+# Empty vectors (all zeros) on either side would give 0/0 = nan, so they score 0 instead (decision 7)
 def search_docs(q):
     search = process_search(q)
     if not search.any():
@@ -90,12 +149,14 @@ def search_docs(q):
     else:
         similarity_scores = [1-spatial.distance.cosine(search,doc) if doc.any() else 0.0 for doc in questions_matrix]
         return similarity_scores
-    
+
+# Rank (index, score) pairs by score and return the best one
 def rank_search(similarity_scores):
     ranked = list(enumerate(similarity_scores))
     ranked.sort(key=lambda score: score[1], reverse=True)
     return ranked[0]
 
+# Three-tiered confidence (Lecture 11): decide what to do with the best QA match
 def does_result_pass_threshold(result):
     if result[1]>=upper_search_threshold:
         return 'answer'
@@ -103,12 +164,15 @@ def does_result_pass_threshold(result):
         return 'confirm'
     else:
         return 'reject'
-    
+
+# Build the QA reply for the best match: answer it, confirm it first, or ask the user to reword
 def answer_question(top_doc):
     answer = ""
     if(does_result_pass_threshold(top_doc) == 'answer'):
         answer = f"Bot: {answers[top_doc[0]]}"
     elif does_result_pass_threshold(top_doc) == 'confirm':
+        # Explicit confirmation: show the matched question, and read the yes/no straight away
+        # so it isn't treated as a new query (context tracking)
         print(f"Bot: Is this what you mean ? '{questions[top_doc[0]]}'")
         confirmation = input("You: ").strip().lower()
         if confirmation in yes_words:
@@ -120,11 +184,18 @@ def answer_question(top_doc):
         answer = "Bot: Sorry, I don't know the answer to that. Try rephrasing it, or type \"help\" to see what I can do."
     return answer
 
+
+# ---------------------------------------------------------------------------
+# Intent matching and routing (similarity-based intent matching)
+# ---------------------------------------------------------------------------
+
+# Turn the user's input into a count vector in the intent phrases' vector space
 def process_intent(q):
     q_arr = [q]
     matrix = intent_vectorizer.transform(q_arr).toarray()
     return matrix[0]
 
+# Cosine similarity between the input and every example phrase (same empty-vector guard as QA)
 def search_intents(q):
     search = process_intent(q)
     if not search.any():
@@ -133,6 +204,7 @@ def search_intents(q):
         similarity_scores = [1-spatial.distance.cosine(search,doc) if doc.any() else 0.0 for doc in intents_matrix]
         return similarity_scores
 
+# Turn the best-matching phrase into its intent label, or 'question' if it isn't similar enough
 def match_intent(top_doc):
     intent = ""
     if top_doc[1]>=intent_threshold:
@@ -148,6 +220,10 @@ def count_unknown_words(user_input):
     unknown = [token for token in tokens if token not in intent_vectorizer.vocabulary_]
     return len(unknown)
 
+# Decide which handler gets the input (decision 17):
+#   1. if QA matches at least as well as the best intent -> question
+#   2. if 2+ words are unknown to the intent matcher (and it isn't a name) -> question
+#   3. otherwise -> the matched intent
 def route(user_input):
     sim_scores = search_intents(user_input)
     top_intent = rank_search(sim_scores)
@@ -157,10 +233,17 @@ def route(user_input):
     if top_search[1] >= top_intent[1]:
         return 'question'
     elif count_unknown_words(user_input) >= 2 and intent != 'set_name':
+        # Names are always unknown words, so set_name is exempt
         return 'question'
     else:
         return intent
-    
+
+
+# ---------------------------------------------------------------------------
+# Identity management: storing the user's name in user_data/user.txt
+# ---------------------------------------------------------------------------
+
+# Return the saved name, or None if there isn't one yet
 def get_user_name():
     user_file = f"{this_path}/user_data/user.txt"
     # First run (or a fresh copy): no saved name yet, so don't try to open the file
@@ -174,6 +257,7 @@ def get_user_name():
     else:
         return None
 
+# Save the name so it is remembered next time the bot runs (personalisation)
 def save_user_name(name):
     user_folder = f"{this_path}/user_data"
     # A fresh copy has no user_data folder (it's gitignored), and open() can't create folders
@@ -182,6 +266,12 @@ def save_user_name(name):
     with open(f"{user_folder}/user.txt",'w',newline='',encoding='UTF-8') as f:
         f.write(name)
 
+
+# ---------------------------------------------------------------------------
+# Handlers: one per intent. Each takes the user's input and returns the bot's reply.
+# ---------------------------------------------------------------------------
+
+# set_name: pull the name out of "my name is X" / "call me X" / ... and save it
 def set_name_handler(user_input:str):
     name = ""
     for trigger in name_triggers:
@@ -200,6 +290,7 @@ def set_name_handler(user_input:str):
         # No name after the trigger (e.g. just "call me"): don't overwrite the saved name, ask again
         return "Bot: Sorry, I didn't catch your name. What should I call you?"
 
+# Shared by greeting and ask_name: ask for the name and handle the reply
 def ask_for_name(question:str):
     # Ask for the name and read the answer straight away, because a bare reply
     # like "Hissan" has no trigger phrase and wouldn't be routed to set_name
@@ -214,6 +305,7 @@ def ask_for_name(question:str):
     else:
         return "Bot: No problem! You can tell me later by saying \"call me ...\"."
 
+# ask_name: tell the user their name, or ask for it if it isn't known yet
 def ask_name_handler(user_input:str):
     name = get_user_name()
     if name:
@@ -222,6 +314,7 @@ def ask_name_handler(user_input:str):
         # Unknown name: ask for it and read the reply in place
         return ask_for_name("Bot: I don't know your name yet. What should I call you?")
 
+# greeting: welcome back a known user, or say hello and ask a new user's name
 def greeting_handler(user_input:str):
     name = get_user_name()
     if name:
@@ -230,6 +323,7 @@ def greeting_handler(user_input:str):
     # New user: say hello and ask for the name
     return ask_for_name("Bot: Hello! What's your name?")
 
+# small_talk: a friendly fixed reply (conversational markers, Lecture 11)
 def small_talk_handler(user_input:str):
     name = get_user_name()
     # Use the name when we know it (personalisation), then point back to what the bot can do
@@ -238,6 +332,7 @@ def small_talk_handler(user_input:str):
     else:
         return "Bot: I'm doing well, thanks for asking! Ask me a question whenever you're ready."
 
+# help: list what the bot can do (discoverability, Lecture 11)
 def help_handler(user_input:str):
     name = get_user_name()
     opening = f"Here's what I can do, {name}:" if name else "Here's what I can do:"
@@ -249,20 +344,16 @@ def help_handler(user_input:str):
             "  - Have a chat, e.g. \"How are you?\"\n"
             "  - Type \"help\" at any time to see this again, or \"exit\" to leave.")
 
+# question: search the QA dataset and reply
 def question_handler(user_input:str):
     # Wraps the QA search so every handler takes user_input
     top_doc = rank_search(search_docs(user_input))
     return answer_question(top_doc)
 
 
-
-
-
-
-
-
-
-
+# ---------------------------------------------------------------------------
+# Main loop (dialogue manager)
+# ---------------------------------------------------------------------------
 
 def main():
     # The bot speaks first: greets a returning user by name, or asks a new user for their name

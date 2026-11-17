@@ -146,6 +146,10 @@ Each entry: the decision, the reason, and the lecture it links to.
 - **Fix:** the ask-and-read logic moved out of `greeting_handler` into `ask_for_name(question)`, used by both `greeting_handler` and `ask_name_handler`. Whenever the bot asks for a name, it reads the answer straight away (context tracking, Lecture 13). One copy of the logic means both places behave the same.
 - **After the fix:** "What is my name" → "What should I call you?" → "Hissan" → "Nice to meet you, Hissan!" → "What is my name" → "Your name is Hissan."
 
+### 22. Tools beyond the lab sheets: standard library only
+- **Decision (17 Nov):** the bot follows the techniques in Labs 0–4. A few things it uses aren't shown in the lab sheets: the `csv` module, `os.path.exists` / `os.path.dirname(__file__)` / `os.makedirs`, `f.readline()`, `.toarray()`, numpy `.any()`, the vectorizer's `vocabulary_`, `sort(key=len)` and `strip()` with characters. These are kept because they're standard library (or basic numpy / scikit-learn), which the coursework allows.
+- **Why each matters:** `csv` correctly reads answers that contain commas inside quotes, which the labs' `split(',')` would break. The `os` functions make the bot run from any folder and on a fresh copy without crashing. The rest are small conveniences that do the same as lab methods.
+
 ---
 
 ## Testing
@@ -230,7 +234,7 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 
 ## Identity and data
 
-### 22. Store the user's name in `chatbot/user_data/`, kept out of git
+### 23. Store the user's name in `chatbot/user_data/`, kept out of git
 - **Extracting the name (`set_name_handler`):** the `set_name` phrases from `intents.csv` are reused as triggers (one list, nothing to keep in sync), tried longest first so "you can call me Sam" isn't cut at "call me". The trigger is found in a lowercase copy, but the name is cut from the original input to keep its capitals. Punctuation is stripped ("Sam." → "Sam").
 - **Empty name is never saved:** "call me" on its own gets "Sorry, I didn't catch your name. What should I call you?" and the saved name is kept, so a half-finished sentence can't wipe it out (error handling / reprompt, Lecture 11).
 - **Asking for an unknown name:** "What should I call you? (e.g. "call me Sam")": a constrained prompt with an example, so the user's reply uses a trigger phrase and routes to `set_name` (Lecture 11, prompt design).
@@ -239,6 +243,23 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 - **Missing file = no name yet:** `get_user_name` returns `None` when `user.txt` doesn't exist (first run, or a fresh copy where `user_data/` is gitignored) or is empty, instead of crashing.
 - **Why:** it's personal data, so it isn't pushed to GitHub. One file for the current user is enough for the checkpoint. Several users or more data per user would need one file per user or SQLite (Lab 0 section 4.1.3).
 - **Links:** Lecture 12 (Privacy by Design).
+
+---
+
+## Project decisions (not design, but worth remembering)
+
+| Date | Decision |
+|---|---|
+| 9 Nov | Skipped Step 2 of the checkpoint plan (paper preprocessing check) to save time; the issue it would have found came up in Step 4b instead |
+| 10 Nov | Work directly on `main` (no branches), commit whenever something works |
+| 10 Nov | Removed the Claude co-author line from all commits |
+| 16 Nov | Checkpoint lab day; the bot wasn't finished by then (handlers came on 17 Nov) |
+| 17 Nov | Lab sheets 0–4 are the reference for which tools to use; the few standard-library extras already in the code are kept (decision 22) |
+| 17 Nov | Read the coursework brief: 70% of the module, due 9 Dec; the transaction is the main missing feature |
+| 17 Nov | Big refactor postponed until the wardrobe version of the bot (duplicate preprocess/search functions, repeated threshold calls) |
+| 17 Nov | Comments added by the AI are placeholders, to be rewritten in my own words |
+| 17 Nov | Whether to rewrite the AI-written code (see the log below) is left until the end |
+| 17 Nov | From now on, the AI only explains, plans and finds bugs; no more code in `chatbot.py` |
 
 ---
 
@@ -270,3 +291,4 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 | 17 Nov | Rewrote `main` (greet first, empty-input reprompt, route → handler), added `question_handler`, reworded the QA error messages |
 | 17 Nov | Ran the checkpoint conversation and stress tests, and wrote up the Testing section |
 | 17 Nov | Moved the ask-and-read name logic into `ask_for_name`, used by `greeting_handler` and `ask_name_handler` |
+| 17 Nov | Added comments and section headers throughout `chatbot.py` (to be rewritten in my own words) |

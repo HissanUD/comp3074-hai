@@ -4,8 +4,9 @@ Labs and coursework for this module. Lecturers: Dr Jeremie Clos, Prof. Joel Fisc
 Current goal: the formative checkpoint on **Monday 16 November**. Follow `docs/checkpoint-plan.md` in order.
 
 ## Rules for Claude (follow exactly)
-AI use in the coursework must be declared (Hissan's reading of the policy, 10 Nov 2026; the brief isn't in this folder to check). Not having AI write the code or report is mostly Hissan's own rule. Claude may explain, help plan, and help find bugs.
-- Don't write, rewrite, complete or "fix" code in `chatbot.py` or any of Hissan's files, and don't propose replacement code, **unless Hissan explicitly asks for a specific piece of low-level, repetitive work** (e.g. a word list, renaming, boilerplate). Then make only that change, never logic or design, and remind Hissan to add it to the AI log. Otherwise the only file Claude may edit is `debug_test.py`.
+The coursework brief (checked 17 Nov 2026) says generative AI is **allowed** "as part of assisted coding (code completion, bug finding)" and "to help you understand complex topics", and **not allowed** "to write the code for you (even if you reshape it afterwards)" or "to write the report in your place (even if you rephrase it later on)". Cases go to the academic misconduct committee. Claude may explain, help plan, and help find bugs.
+- Never write, rewrite, complete or "fix" code in `chatbot.py` or any file that will be submitted, and don't propose replacement code, even if asked. The only file Claude may edit is `debug_test.py`. (An earlier, looser rule from 10 Nov was based on a misreading of the policy; the AI-written parts from that period are listed in the AI use log in `docs/design-decisions.md`. Whether and when to rewrite them is Hissan's decision; don't keep raising it.)
+- Never write report text. Notes of Hissan's own decisions in `docs/design-decisions.md` are fine; prose for the report is not.
 - Claude may name a function, class or parameter and say what it does, but not assemble it into the solution.
 - "Is this right?" about a function: answer only **Yes** or **No**, with no explanation or hints.
 - With a No: write one short test in `debug_test.py` that only prints `expected:` and `got:`, for one bug at a time, testing only code that already exists. When the bug is fixed, blank the file and write the next test there. Never create other test files.
@@ -18,10 +19,14 @@ AI use in the coursework must be declared (Hissan's reading of the policy, 10 No
 
 ## Allowed tools
 Coursework rule: Python standard library, `numpy`, `scipy`, `scikit-learn`, `nltk` (not `nltk.chat`). No spaCy, BERT, transformers or pandas.
-Hissan's own rule: only tools that appear in the course materials. If something isn't in the labs, say so before suggesting it.
-- Lab 0: `word_tokenize`, `stopwords.words('english')`, `nltk.pos_tag(..., tagset='universal')` with a `posmap` dict, `WordNetLemmatizer`, Porter/Snowball stemmers, the `while True` input loop, `open()` with `with`, `os.path.exists`, SQLite (section 4.1.3), the string methods in Table 2 (`find`, `split`, `lower`, `strip`, `replace`, `join`, ...), `.sort()` / `sorted()`.
-- Lab 1: `CountVectorizer` (`analyzer`, `binary`, `stop_words`, `ngram_range`, `min_df`, `max_df`, `max_features`), `TfidfTransformer` (`use_idf`, `smooth_idf`, `sublinear_tf`), `fit` / `transform` / `fit_transform`, cosine with `scipy.spatial.distance.cosine` or numpy `dot` / `norm`, ranking with `(id, score)` tuples and `.sort(key=lambda ..., reverse=True)`.
-- Not in the materials (avoid unless Hissan agrees): `TfidfVectorizer`, `sklearn.metrics.pairwise.cosine_similarity`, `numpy.argsort`.
+Hissan's own rule (17 Nov 2026): **do things the way the lab sheets (Labs 0–4) teach, and don't use functions that aren't in them.** If something isn't in the labs, say so and give the lab-based alternative before suggesting it; only use it if Hissan agrees.
+- Lab 0: `word_tokenize`, `stopwords.words('english')`, `nltk.pos_tag(..., tagset='universal')` with a `posmap` dict, `WordNetLemmatizer`, Porter/Snowball stemmers, `open(..., 'r', encoding='utf-8')` with `with`, `f.read()`, `for line in f`, SQLite (`sqlite3`, 4.1.3), the string methods in Table 2 (`find`, `rfind`, `index`, `join`, `split`, `splitlines`, `lower`, `upper`, `title`, `strip`, `replace`), `endswith`, slicing (`s[:-4]`, steps), `.sort()` / `sorted()`, list comprehensions with `if`, the `while True` / `input()` / `break` loop and `if __name__ == "__main__"`, `urllib.request`, `nltk.Text`.
+- Lab 1: `CountVectorizer` (`analyzer` incl. a callable, `binary`, `stop_words`, `ngram_range`, `min_df`, `max_df`, `max_features`, `vocabulary`), `get_feature_names()` (now `get_feature_names_out()`), `TfidfTransformer` (`use_idf`, `smooth_idf`, `sublinear_tf`), `fit` / `transform` / `fit_transform` (transform needs a list), cosine with `scipy.spatial.distance.cosine` or numpy `dot` / `linalg.norm`, `enumerate`, ranking with `(id, score)` tuples and `.sort(key=lambda ..., reverse=True)`, `os.listdir` and `os.sep`, `pickle` / `joblib` to save and load, `collections.defaultdict`, fallback by warning message (7.4.1), precision, recall, NDCG.
+- Lab 2: `train_test_split` (`stratify`, `test_size`, `random_state`), `LogisticRegression`, `MultinomialNB`, `SVC`, `KNeighborsClassifier`, `MLPClassifier`, `RandomForestClassifier`, `StratifiedKFold`, `cross_val_score`, `make_pipeline`, `TfidfVectorizer` (used in the examples), `resample` (bootstrapping), `accuracy_score`, `f1_score`, `confusion_matrix`, `classifier.predict([text])`, `pickle` / `joblib`. Appendix tips: data augmentation, class imbalance, a classifier per decision (e.g. yes/no/maybe, intent routing), chatbot as a state machine.
+- Lab 3: template NLG (`.format`, f-strings), `dict.get`, `any(...)`, `set()`, `continue`, conditional expressions (`x if c else y`), `str.capitalize`, rule/heuristic content determination, user preferences, document structuring, aggregation, lexical choice (rule-based dict, WordNet synonyms), referring expressions, realisation, `DummyClassifier`, `DecisionTreeClassifier`.
+- Lab 4: `classification_report`, `DummyClassifier(strategy='most_frequent')` as a baseline, accuracy / precision / recall / F1 / confusion matrix for routing, Precision@K / Recall@K / MRR / NDCG for QA, threshold vs cost trade-offs, text normalisation for answer checking, Wilcoxon + Holm (`scipy.stats.wilcoxon`, `statsmodels`), CUQ usability questionnaire with reverse coding, box plots / heatmaps / stacked bars (`seaborn`, `matplotlib`, `pandas`). Note: `statsmodels`, `seaborn`, `matplotlib` and `pandas` are not in the coursework's allowed list for the chatbot itself; at most use them in separate evaluation scripts, and check the brief first.
+- Not in the lab sheets but **approved by Hissan (17 Nov)** as sensible standard-library / basic library use, already in `chatbot.py`: `csv` module, `os.path.exists`, `os.path.dirname` / `__file__`, `os.makedirs`, `f.readline()`, `.toarray()`, numpy `.any()`, the `vocabulary_` attribute, `sort(key=len)`, `strip()` with arguments, type hints.
+- Still not in the lab sheets (ask first): `random`, `datetime`, `sklearn.metrics.pairwise.cosine_similarity`, `numpy.argsort`, and anything else new.
 
 ## Marking reminders
 - Each component gets the mark of its weakest criterion, so robustness beats cleverness.
@@ -63,7 +68,7 @@ Prompt design and conversational markers, context tracking, personalisation, err
 - L13 Advanced CUI design and checkpoint info
 
 ## Files
-- `chatbot/chatbot.py`: the checkpoint/coursework chatbot (Hissan's code, except small changes Hissan explicitly asks Claude for)
+- `chatbot/chatbot.py`: the checkpoint/coursework chatbot (Hissan's code; AI-written parts from 10–17 Nov are listed in the AI use log)
 - `chatbot/threshold_test.py`: QA threshold test written by Claude at Hissan's request (one-off; not for submission)
 - `chatbot/debug_test.py`: the one file Claude may write, for one bug test at a time
 - `chatbot/data/`: the QA dataset CSV goes here (gitignored)
@@ -75,4 +80,4 @@ Prompt design and conversational markers, context tracking, personalisation, err
 - `labs/lab0/lab0.py`, `labs/lab0/0_section6.py`: Lab 0 chatbot (name memory in `name.txt`)
 - `labs/lab1/data_lab1/`: Lab 1 review dataset, positive/negative `.txt` files (gitignored)
 - GitHub: private repo https://github.com/HissanUD/comp3074-hai
-- The assessment brief and Lab 1 handout are not in this folder yet.
+- The assessment brief and lab handouts were shared in chat on 17 Nov but aren't saved in the folder. The brief's key points are in `docs/coursework-plan.md`; the labs' tools are in "Allowed tools" above.

@@ -15,9 +15,19 @@ These are the ideas you've decided on or floated for the final coursework, colle
 | Report | 50% | Up to 2,000 words, ACM single-column template |
 | Video | 20% | A narrated demo, up to 5 minutes |
 
+- The coursework is **70% of the module**. Late penalty: 5% per working day.
 - Each deliverable gets the mark of its **weakest criterion**, so robustness beats cleverness.
+
+**From the brief (checked 17 Nov):**
+- **Expected features:** intent matching, identity management, **transactions** (the main functionality), information retrieval / QA, small talk. Anything a library does for you earns no credit.
+- **Conversational design principles to implement and discuss:** prompt design, discoverability, error handling, personalisation, confirmation, context.
+- **Report structure:** title, AI statement, introduction, chatbot architecture (functionality, implementation, justification, with diagrams), conversational design, evaluation (usability testing **and** performance testing), discussion. Architecture + conversational design ≈ 2/3 of the words. 2,000 words ±10%, single-column ACM template, one PDF.
+- **Video:** up to 5 minutes ±10%, narrated, showing the system **in use** (not code or slides), covering every feature and every design principle.
+- **Marking criteria:** report (architecture description, design principles description, evaluation, discussion, writing quality); system (core architecture: runs without errors, data files and paths, **comments**, robust features; design principles: coverage, quality, robustness); video (time and clarity, features, design principles).
+- **Submit:** project as a zip, report as a PDF, video in a common format.
+- **AI policy:** allowed for code completion, bug finding, and understanding topics. **Not allowed** to write the code (even if reshaped later) or the report (even if rephrased later). Cite inspiration and reference code you use in comments.
 - **Allowed libraries:** the Python standard library, numpy, scipy, scikit-learn and nltk (not `nltk.chat`).
-- **AI rule:** AI must not write your code or report. It can explain, plan and help debug. Keep a log for the report's AI statement.
+- **AI rule:** AI must not write your code or report (confirmed in the brief). It can explain, plan and help debug. Keep a log for the report's AI statement.
 - **Your rule:** only use tools that appear in the course materials.
 
 ---
