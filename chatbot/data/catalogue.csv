@@ -1,0 +1,33 @@
+name,type,colour,dress_codes,weathers,clothing
+white t-shirt,t-shirt,white,casual|sporty casual,scorching|warm|mild|cold|very cold,unisex
+black graphic t-shirt,graphic t-shirt,black,casual,scorching|warm|mild,unisex
+grey hoodie,hoodie,grey,casual|sporty casual|sporty,mild|very cold,unisex
+navy sweater,sweater,navy,casual|smart casual|business casual,mild|very cold,unisex
+light blue oxford shirt,shirt,light blue,smart casual|business casual,warm|mild|cold|very cold,unisex
+white dress shirt,shirt,white,business formal,scorching|warm|mild|cold|very cold,unisex
+navy polo,polo,navy,smart casual|business casual,scorching|warm|mild,unisex
+black sports shirt,sports shirt,black,sporty|sporty casual,scorching|warm|mild|cold|very cold,unisex
+cream blouse,blouse,cream,smart casual|business casual|business formal,warm|mild|cold|very cold,womenswear
+black crop top,crop top,black,casual|smart casual,scorching|warm,womenswear
+blue jeans,jeans,blue,casual,warm|mild|cold|very cold,unisex
+dark jeans,jeans,dark blue,smart casual,warm|mild|cold|very cold,unisex
+beige chinos,chinos,beige,smart casual|business casual,scorching|warm|mild|cold|very cold,unisex
+charcoal trousers,trousers,charcoal,business casual|business formal,scorching|warm|mild|cold|very cold,unisex
+grey joggers,joggers,grey,sporty casual|sporty,mild|cold|very cold,unisex
+black shorts,shorts,black,casual|sporty casual|sporty,scorching|warm,unisex
+black leggings,leggings,black,sporty|sporty casual,mild|cold|very cold,womenswear
+denim skirt,skirt,blue,casual|smart casual,scorching|warm|mild,womenswear
+black midi dress,dress,black,smart casual,warm|mild,womenswear
+floral summer dress,dress,floral,smart casual,scorching|warm,womenswear
+white trainers,trainers,white,casual|sporty casual|smart casual,scorching|warm|mild|cold,unisex
+black running trainers,trainers,black,sporty|sporty casual,scorching|warm|mild|cold|very cold,unisex
+brown leather boots,boots,brown,casual|smart casual,mild|cold|very cold,unisex
+black smart shoes,smart shoes,black,smart casual|business casual|business formal,scorching|warm|mild|cold|very cold,unisex
+black heels,heels,black,smart casual|business formal,warm|mild,womenswear
+beige ballet flats,ballet flats,beige,smart casual|business casual,warm|mild,womenswear
+navy blazer,blazer,navy,smart casual|business casual,cold,unisex
+charcoal suit jacket,suit jacket,charcoal,business formal,cold,unisex
+black wool coat,coat,black,casual|smart casual|business casual|business formal,cold|very cold,unisex
+black puffer jacket,puffer jacket,black,casual|sporty casual|sporty,cold|very cold,unisex
+olive raincoat,raincoat,olive,casual|sporty casual,cold,unisex
+black tights,tights,black,casual|smart casual|business casual,mild|cold|very cold,womenswear

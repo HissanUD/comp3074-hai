@@ -280,11 +280,20 @@ Each entry: the decision, the reason, and the lecture it links to.
 - **Knowing when the user is done (19 Nov):** after showing the outfit (and after each swap), the bot asks "Happy with this, or want to swap something?". A yes (`yes_words`) means done, and the outfit is saved. A swap request swaps. This reuses the yes/no pattern, and works as a light confirmation phrased as "happy?" rather than "shall I save?".
 
 ### 33. Database design (SQLite)
+- **Code in its own file (19 Nov):** everything database-related (connecting, creating tables, loading the CSVs, reading and saving) goes in `chatbot/database.py`, imported by `chatbot.py`. Segregation of responsibilities, and it keeps `chatbot.py` from growing.
 - **Items with several values (19 Nov):** separate link tables (e.g. `item_weather`, `item_dresscode`) so an item can suit several weather levels and dress codes, and SQL can filter directly. The "proper" relational design, chosen over comma-separated text columns.
 - **Users:** one user, as now. The name moves out of `user.txt` into a small user table, together with the clothing preference, so everything about the user is in one place.
 - **Catalogue source:** typed into a CSV and loaded into SQLite at start-up (easy to edit, like `intents.csv`). Later, if there's time: a one-off setup script that builds the database file, and the bot only reads it.
-- **Fixed wedding/funeral/graduation outfits:** stored in the database as rows marked as fixed for that occasion.
+- **Fixed wedding/funeral/graduation outfits (changed 19 Nov):** kept **separate** from the catalogue: a small second CSV feeding a separate `fixed_outfits` table (occasion, slot, item). First version was rows in the main table marked as fixed.
+  - **Why:** segregation of responsibilities. The normal catalogue is only used for matching, and the fixed outfits only for the three special occasions, so normal matching never has to skip fixed items (otherwise a funeral suit could end up in a gym outfit). It's about 12 rows, so the extra loader code is small.
 - **Profile (likes/dislikes):** a table is created now (user, item type, score), even though the learning is an extra for later, so it's ready when needed.
+- **Database file (19 Nov):** `chatbot/user_data/database.db` (one database for everything). It holds the user's data (like `user.txt` did), the folder is already gitignored so personal data never goes to GitHub, and the file doesn't need to be submitted: on a fresh copy the bot creates the empty user tables and rebuilds the catalogue from the CSVs.
+- **Saved outfits: one row per item (19 Nov),** consistent with the fixed outfits, using **two tables**: saved outfits (one row per outfit: outfit id, occasion, weather…) and saved outfit items (one row per item: outfit id, slot, item). A user can save several outfits for the same occasion, so items are grouped by an outfit id. Same link-table pattern as the catalogue, and nothing is repeated.
+- **Catalogue reload:** only the catalogue and its link tables are rebuilt from the CSV. The user, saved-outfit and profile tables are never emptied, so restarts don't wipe the user's data.
+- **Slot from type (19 Nov):** the CSV doesn't have a slot column. A type → slot mapping (written once, like `posmap`) says which outfit slot each type fills (hoodie → top or mid layer, jeans → bottom, trainers → shoes…). The slot depends only on the type, never on the individual item, so storing it once avoids inconsistent rows, saves typing on every row, and keeps changes in one place.
+- **Several values in one CSV cell (19 Nov):** separated by `|`, e.g. `casual|smart casual` (commas already separate the columns).
+- **Catalogue columns (19 Nov):** `name, type, colour, dress_codes, weathers, clothing` (several values `|`-separated; clothing = `unisex` or `womenswear`). Fixed outfits: `occasion, slot, item`, where item is a catalogue item name.
+- **Size of the first catalogue (19 Nov):** a smaller first set (~30 items) to get a working prototype fast. When nothing fits a slot, the bot relaxes a detail (decision 32). Full coverage (~50–70 items) is for later.
 - **Note:** Lab 0 (4.1.3) only shows creating a table and inserting rows. `SELECT` queries with joins across the link tables go beyond the lab sheet; Lab 0 itself points to SQL tutorials for more.
 
 ---
@@ -435,3 +444,4 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 | 17 Nov | Suggested the words for the `no_words` list (typed into the code by me) |
 | 19 Nov | Added 10 example phrases for the new `outfit` intent to `intents.csv`, and tested the routing |
 | 19 Nov | Added 4 more `outfit` phrases with "choose"; reran the routing test |
+| 19 Nov | Filled in the first catalogue (`data/catalogue.csv`, 32 items) and the fixed outfits (`data/fixed_outfits.csv`, 12 rows) to my column design, checked every value against my lists and the coverage, and added both files to git |

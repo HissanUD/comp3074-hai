@@ -6,8 +6,10 @@ __pycache__/
 # Course datasets from Moodle (not ours to redistribute)
 data_lab1/
 **/data/*
-# ...except the intent phrases, which are our own and needed to run the chatbot
+# ...except our own data files, which are needed to run the chatbot
 !chatbot/data/intents.csv
+!chatbot/data/catalogue.csv
+!chatbot/data/fixed_outfits.csv
 
 # Course handouts (kept locally, not pushed)
 docs/lab1-prep-activities.md
