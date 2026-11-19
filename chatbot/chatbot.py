@@ -233,7 +233,7 @@ def route(user_input):
     top_search = rank_search(qa_sim_scores)
     if top_search[1] >= top_intent[1]:
         return 'question'
-    elif count_unknown_words(user_input) >= 2 and intent != 'set_name':
+    elif count_unknown_words(user_input) >= 2 and intent != 'set_name' and intent != 'outfit':
         # Names are always unknown words, so set_name is exempt
         return 'question'
     else:

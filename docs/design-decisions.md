@@ -166,12 +166,16 @@ Each entry: the decision, the reason, and the lecture it links to.
 - **Decision (17 Nov):** use `sqlite3` (Lab 0 section 4.1.3) for the clothing catalogue and saved outfits, instead of CSV files.
 - **Why (from the coursework plan):** structured fields (category, colour, occasion, weather, style) can be filtered with SQL, e.g. "only shoes for a formal occasion", and saved outfits persist between sessions. SQLite is standard library and taught in the labs.
 
-### 26. The bot offers outfit help at the greeting, then again every 5 other intents
-- **Decision (17 Nov):** the bot's main purpose is helping with outfits, so the greeting offers it ("do you need help planning an outfit?"). If the user says no, the bot doesn't push. It offers again after every 5 other intents, so it stays "still here" without nagging.
+### 26. The bot offers outfit help at start-up, then again every 3 other inputs
+- **Decision (17 Nov, changed 19 Nov):** the bot's main purpose is helping with outfits, so when it starts up it offers to make one ("do you need help planning an outfit?"). If the user says no, they can do anything else, and the bot offers again after every **3** other inputs (first version: 5), so it stays "still here" without nagging.
 - **Why:** offering the main task up front is discoverability (Lecture 11: tell users what they can do next). Backing off after a "no" respects the user. Counting turns, not time, because a command-line bot has no sense of time between messages.
+- **The user can also start it any time (19 Nov):** a new `outfit` intent in `intents.csv` ("I need an outfit", "what should I wear"…), so the offer isn't the only way in.
+- **`outfit` is exempt from the unknown-word rule (19 Nov),** like `set_name`. In testing, "I need an outfit for a wedding" was sent to QA because "for", "a" and "wedding" aren't in any intent phrase. Occasion and weather words are expected to be new to the intent matcher, just like names, and those are exactly the details the user should be able to give in the first message.
+  - **Result (19 Nov):** with the exemption and 4 extra "choose" phrases, a 16-input routing test is all correct: 6 outfit requests (including "I need an outfit for a wedding" and "help me choose something for a cold day"), every existing intent, and 3 QA questions. One bug found on the way: the condition first used `or` instead of `and`, which sent every input to QA.
 - **Needs:** state that remembers the offer was declined and counts intents since then (context tracking).
 - **Replies to the offer (17 Nov):** a `no_words` list (like `yes_words`) for declining. Anything else that isn't a yes or a no is treated as an unrelated request and routed to its intent as normal.
-- **Still to decide:** whether the wording changes each time (Lecture 11: avoid repeating the same prompt), and whether the offers stop once the user has done an outfit.
+- **Wording (19 Nov):** the same wording every time for now. Later, if there's time: a few wordings rotated in order (Lecture 11: avoid repeating the same prompt).
+- **After an outfit is made (19 Nov):** the bot stops offering for the rest of the session. The user can still ask for another outfit at any time through the `outfit` intent.
 
 ### 27. Weather levels (in progress)
 - **Decision (17 Nov):** weather is described by **five** temperature levels, each with a typical outer layer:
@@ -245,6 +249,43 @@ Each entry: the decision, the reason, and the lecture it links to.
 - **Cold start:** a brand-new user has no likes or dislikes, so suggestions use only occasion, weather and clothing preference. Worth discussing in the report.
 - **Colours, later:** if the user names colours ("something in black"), those are added to the profile too, but with a **lower weight than item types**. Type preferences matter more than colour when ranking items.
 - **Links:** Lab 3 section 3.1 ("User preferences": adapting content to user profiles and feedback, e.g. thumbs up/down); personalisation (Lecture 13).
+
+### 31. Outfit dialogue: question order
+- **Decision (19 Nov):** occasion → dress-code follow-up (only if the occasion has more than one option) → weather → clothing preference (only if not already saved). Each question is skipped if its answer is already known.
+- **Why:** the occasion comes first because it decides the dress code and whether a follow-up is needed at all. The clothing preference comes last and is usually skipped, because it's remembered from earlier sessions.
+- **Several details at once (19 Nov):** every message is checked for **all** the details, not only the one being asked about. E.g. "an outfit for a cold wedding" fills both occasion and weather, and the bot only asks for what's still missing. This is slot filling with context tracking (Lecture 13's pizza example).
+  - Edge cases (two occasions in one message, clashing weather words): take the first match, or ask. To be settled when building.
+- **Unrecognised answers: escalating reprompts (19 Nov).** Each failed attempt at the same question gives more help: 1st miss, repeat the question with a few examples; 2nd miss, list all the options the bot understands; 3rd miss, offer a way out (skip or stop). Needs a counter of misses for the current question, reset when it's answered.
+  - **Why:** escalating error handling (Lecture 11). A stuck user gets more help each time instead of the same message, and is never blamed.
+- **Mid-task commands (19 Nov):** during the outfit questions the user can (1) **cancel/stop** the task, (2) ask for **help**, which explains the current question and lists its options (contextual help, Lecture 11 discoverability), and (3) **change an earlier answer** ("actually it's freezing").
+- **Unrelated requests mid-task (19 Nov): answer, then return.** If a message contains no outfit detail and no command, and `route` confidently matches another intent (e.g. "what's my name?"), the bot runs that handler, then repeats the pending question ("Your name is Hissan. Anyway, what's the occasion?"). The task isn't lost.
+  - **Why:** feels natural and is a strong example of context tracking (the bot remembers where it was in the task). Chosen over treating it as an unrecognised answer.
+  - **Risk to test:** short answers like "work" or "fine" could be misrouted to another intent instead of being read as answers, so detail words must be checked **before** routing.
+- **Explicit confirmation before suggesting (19 Nov):** once all details are collected, the bot repeats them and asks "…is that right?", waiting for yes/no (`yes_words` / `no_words`) before suggesting an outfit.
+  - **Why:** explicit confirmation (Lecture 11) catches misread details (e.g. a wrong weather word) before the user sees a wrong outfit.
+  - **On "no" (19 Nov):** the bot asks which detail is wrong, the user corrects it (reusing the change-an-earlier-answer feature), and the bot confirms again.
+- **Recognising answers: word lists now, similarity fallback later if needed (19 Nov).** Each detail value has a list of words that mean it. The message is lemmatised first (so "weddings" matches "wedding"), then checked against every list.
+  - **Why word lists:** they naturally pull several details out of one message (decision above), are predictable and easy to test, and take about 1–2 hours. Similarity compares the *whole* message to one phrase, so it can't easily extract two values from one sentence, and it needs thresholds. Unusual wording that the lists miss is caught by the escalating reprompts, and wrong matches by the explicit confirmation.
+  - **Later option:** if the lists find nothing, fall back to cosine similarity against example phrases (only useful for single-detail messages).
+  - **Machine learning considered:** a Lab 2 classifier has the same limit as similarity (it labels the whole message), and pulling values out of a sentence properly is a tagging task (entity recognition, Lab 4), which the labs don't teach how to build. Real chatbot platforms also use lookup lists for values like these. ML fits better for **intent matching** (comparing a classifier with the similarity approach, as planned in the coursework plan).
+
+### 32. Suggesting, swapping and saving the outfit
+- **Choosing items (19 Nov):** for each slot (top, bottom, shoes, + outer, + mid layer), every catalogue item matching the dress code, weather and clothing preference gets a **score**, and the highest is suggested. For a new user all scores are equal; the profile weights (likes, colours, scorching) raise or lower scores once they exist.
+- **Showing it:** a simple list, one line per item ("Top: navy hoodie"). Later, if there's time: a natural sentence using Lab 3 template NLG.
+- **Swapping:** when the user asks to swap a slot ("different shoes"), the bot lists the **top 5 alternatives by score** for that slot, and the user picks one. Unlimited swaps.
+- **No matching item for a slot:** at first, relax a detail (e.g. ignore weather for that slot) and tell the user. Later, fill the catalogue so every combination has at least one item.
+- **Saving:** automatically, when the user stops swapping (no separate "shall I save?" question). Saved with the occasion, weather and items.
+- **Viewing saved outfits:** a new intent ("show my outfits") that lists them.
+- **After saving:** back to normal chat, and the offer counter restarts.
+- **Knowing when the user is done (19 Nov):** after showing the outfit (and after each swap), the bot asks "Happy with this, or want to swap something?". A yes (`yes_words`) means done, and the outfit is saved. A swap request swaps. This reuses the yes/no pattern, and works as a light confirmation phrased as "happy?" rather than "shall I save?".
+
+### 33. Database design (SQLite)
+- **Items with several values (19 Nov):** separate link tables (e.g. `item_weather`, `item_dresscode`) so an item can suit several weather levels and dress codes, and SQL can filter directly. The "proper" relational design, chosen over comma-separated text columns.
+- **Users:** one user, as now. The name moves out of `user.txt` into a small user table, together with the clothing preference, so everything about the user is in one place.
+- **Catalogue source:** typed into a CSV and loaded into SQLite at start-up (easy to edit, like `intents.csv`). Later, if there's time: a one-off setup script that builds the database file, and the bot only reads it.
+- **Fixed wedding/funeral/graduation outfits:** stored in the database as rows marked as fixed for that occasion.
+- **Profile (likes/dislikes):** a table is created now (user, item type, score), even though the learning is an extra for later, so it's ready when needed.
+- **Note:** Lab 0 (4.1.3) only shows creating a table and inserting rows. `SELECT` queries with joins across the link tables go beyond the lab sheet; Lab 0 itself points to SQL tutorials for more.
 
 ---
 
@@ -356,6 +397,9 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 | 17 Nov | Comments added by the AI are placeholders, to be rewritten in my own words |
 | 17 Nov | Whether to rewrite the AI-written code (see the log below) is left until the end |
 | 17 Nov | From now on, the AI only explains, plans and finds bugs; no more code in `chatbot.py` |
+| 17 Nov | Switched to fast bug-finding: the AI says exactly which line is wrong and what to change; I type the fix |
+| 19 Nov | Lab-based improvements kept as extras, to add only after the main functionality works: feedback (thumbs up/down) into the profile (Lab 3 §3.1), an intent classifier compared with similarity (Lab 2), retraining from logged fallback inputs (Lab 2, Lab 1 §8), data augmentation of example phrases (Lab 2 tip 2), a yes/no/maybe classifier (Lab 2 tip 4), WordNet synonyms for word lists and QA (Lab 1 §7.4.2, Lab 3 §3.4), "two interpretations" for close QA scores (Lab 1 Task 8), template NLG for varied replies and outfit descriptions (Lab 3), saving the fitted vectorizers with pickle/joblib (Lab 1 §2.2). Evaluation (Lab 4) is required, not an extra |
+| 17 Nov | Build the most important functionality first (a working outfit transaction covering every marking criterion), then add extras only if time allows. Candidates to add later: profile learning (likes/dislikes, colours), all 19 occasions, scorching weighting, dress/tights rules, postponed fixes. Reason: other coursework limits time to about 2 hours a day, and the mark is set by the weakest criterion |
 
 ---
 
@@ -389,3 +433,5 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 | 17 Nov | Moved the ask-and-read name logic into `ask_for_name`, used by `greeting_handler` and `ask_name_handler` |
 | 17 Nov | Added comments and section headers throughout `chatbot.py` (to be rewritten in my own words) |
 | 17 Nov | Suggested the words for the `no_words` list (typed into the code by me) |
+| 19 Nov | Added 10 example phrases for the new `outfit` intent to `intents.csv`, and tested the routing |
+| 19 Nov | Added 4 more `outfit` phrases with "choose"; reran the routing test |
