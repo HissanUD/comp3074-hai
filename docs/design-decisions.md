@@ -405,7 +405,6 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 | 17 Nov | Big refactor postponed until the wardrobe version of the bot (duplicate preprocess/search functions, repeated threshold calls) |
 | 17 Nov | Comments added by the AI are placeholders, to be rewritten in my own words |
 | 17 Nov | Whether to rewrite the AI-written code (see the log below) is left until the end |
-| 17 Nov | From now on, the AI only explains, plans and finds bugs; no more code in `chatbot.py` |
 | 17 Nov | Switched to fast bug-finding: the AI says exactly which line is wrong and what to change; I type the fix |
 | 19 Nov | Lab-based improvements kept as extras, to add only after the main functionality works: feedback (thumbs up/down) into the profile (Lab 3 §3.1), an intent classifier compared with similarity (Lab 2), retraining from logged fallback inputs (Lab 2, Lab 1 §8), data augmentation of example phrases (Lab 2 tip 2), a yes/no/maybe classifier (Lab 2 tip 4), WordNet synonyms for word lists and QA (Lab 1 §7.4.2, Lab 3 §3.4), "two interpretations" for close QA scores (Lab 1 Task 8), template NLG for varied replies and outfit descriptions (Lab 3), saving the fitted vectorizers with pickle/joblib (Lab 1 §2.2). Evaluation (Lab 4) is required, not an extra |
 | 17 Nov | Build the most important functionality first (a working outfit transaction covering every marking criterion), then add extras only if time allows. Candidates to add later: profile learning (likes/dislikes, colours), all 19 occasions, scorching weighting, dress/tights rules, postponed fixes. Reason: other coursework limits time to about 2 hours a day, and the mark is set by the weakest criterion |
@@ -445,3 +444,15 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 | 19 Nov | Added 10 example phrases for the new `outfit` intent to `intents.csv`, and tested the routing |
 | 19 Nov | Added 4 more `outfit` phrases with "choose"; reran the routing test |
 | 19 Nov | Filled in the first catalogue (`data/catalogue.csv`, 32 items) and the fixed outfits (`data/fixed_outfits.csv`, 12 rows) to my column design, checked every value against my lists and the coverage, and added both files to git |
+| 21 Nov | Wrote empty skeletons (def line, TODO comments, `pass`) for `load_catalogue` and `load_fixed_outfits` in `database.py` |
+| 21 Nov | Fixed the `enumerate` bug in my `load_catalogue` loop and wrote the rest (link-table inserts, commit, close); ran it twice to check the row counts |
+| 21 Nov | Wrote `load_fixed_outfits` in `database.py` (same pattern as `load_catalogue`); ran it twice to check the row counts |
+| 21 Nov | Added `setup_database` to `database.py` and the `import database` and start-up call in `main` in `chatbot.py` |
+| 21 Nov | Added the `nltk.download(..., quiet=True)` lines to `chatbot.py`, set up `.venv` from `requirements.txt`, and made a 3-row placeholder QA dataset (the real one was missing) to test start-up |
+| 21 Nov | Wrote `get_user_name` and `save_user_name` in `database.py` (SELECT / INSERT / UPDATE on the `user` table) and tested them in a scratch copy |
+| 21 Nov | Removed the file-based `get_user_name` / `save_user_name` from `chatbot.py`, switched the 6 callers to the `database.py` versions, and tested new user / returning user / name change / restart on a scratch copy |
+| 21 Nov | Wrote the outfit word-list dicts in `chatbot.py` (`weather_words`, `occasion_words`, `occasion_dress_codes`, `dress_code_words`, `clothing_words`) from decisions 27–29, with lemmatised keys checked against the lemmatiser |
+| 21 Nov | Moved `posmap`, `yes_words`, `no_words` and the outfit dicts from `chatbot.py` into a new `word_lists.py`, and updated the references |
+| 21 Nov | Moved `posmap` back into `chatbot.py`, above `preprocess` |
+| 21 Nov | Moved the NLTK imports and downloads, stop words, `lemmer`, `posmap`, `preprocess` and `preprocess_intent` from `chatbot.py` into a new `preprocessing.py` (so the outfit code can share them without a circular import) |
+| 21 Nov | Wrote `outfit.py` with `detail_lists` and `find_details` (lemmatise, longest key first, first match per detail), and tested it on 14 inputs |

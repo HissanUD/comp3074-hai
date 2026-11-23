@@ -6,21 +6,17 @@
 # Run with: python chatbot.py   (type "exit" to quit)
 
 import csv
-import nltk
-from nltk.corpus import stopwords
-from nltk.tokenize import word_tokenize
-from nltk.stem.wordnet import WordNetLemmatizer
 from sklearn.feature_extraction.text import CountVectorizer,TfidfTransformer
 from scipy import spatial
 import os
+import database
+import preprocessing
+import word_lists
 
 
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
-
-# NLTK's English stop word list, used by the QA preprocessing only
-my_stop_words = set(stopwords.words('english'))
 
 # QA confidence tiers (three-tiered confidence, Lecture 11):
 # score >= upper -> answer straight away, between the two -> ask "did you mean?", below lower -> reprompt.
@@ -30,20 +26,6 @@ lower_search_threshold = 0.5
 
 # Minimum similarity for an input to count as one of the intents; below it, the input goes to QA
 intent_threshold = 0.5
-
-# Maps the universal POS tags to the tags WordNetLemmatizer expects (Lab 0),
-# so verbs are lemmatised as verbs ("is" -> "be") instead of as nouns
-posmap = {
-    'ADJ' : 'a',
-    'ADV' : 'r',
-    'NOUN' : 'n',
-    'VERB' : 'v'
-}
-# Replies that count as "yes" when the bot asks the user to confirm a match
-yes_words = ['yes', 'y', 'yeah', 'yep', 'yup', 'ya', 'sure', 'correct',
-             'right', 'ok', 'okay', 'yes please']
-no_words = ['no', 'n', 'nope', 'nah', 'no thanks', 'no thank you', 'not now', 'not right now', 'maybe later', 'later', 'not today', "i'm good", 'im good', "i'm fine", 'im fine', 'no need', 'skip']
-lemmer = WordNetLemmatizer()
 
 # Folder this file is in, so data paths work whichever folder the bot is run from
 this_path = os.path.dirname(__file__)
@@ -83,43 +65,15 @@ name_triggers.sort(key=len, reverse=True)
 
 
 # ---------------------------------------------------------------------------
-# Preprocessing (NLP pipeline, Lecture 3 / Lab 0)
-# ---------------------------------------------------------------------------
-
-# QA preprocessing: tokenise, POS-tag, lowercase, remove stop words and non-alphabetic tokens,
-# then lemmatise. Keeps the content words ("stock", "bond") that identify a factual question.
-def preprocess(text):
-    new_text = text
-    tokens = word_tokenize(new_text)
-    post = nltk.pos_tag(tokens,tagset='universal')
-    tokens_no_sw = [(word.lower(),tag) for word,tag in post if word.lower() not in my_stop_words and word.isalpha()]
-    tokens_lemmatised = [lemmer.lemmatize(word,posmap[tag]) if tag in posmap.keys()
-                         else lemmer.lemmatize(word) for word,tag in tokens_no_sw ]
-    return tokens_lemmatised
-
-# Intent preprocessing: same as above but KEEPS stop words. Short commands like
-# "how are you" or "what can you do" are made only of stop words, so removing them
-# would leave an empty vector (decision 13).
-def preprocess_intent(text):
-    new_text = text
-    tokens = word_tokenize(new_text)
-    post = nltk.pos_tag(tokens,tagset='universal')
-    tokens_no_sw = [(word.lower(),tag) for word,tag in post]
-    tokens_lemmatised = [lemmer.lemmatize(word,posmap[tag]) if tag in posmap.keys()
-                         else lemmer.lemmatize(word) for word,tag in tokens_no_sw ]
-    return tokens_lemmatised
-
-
-# ---------------------------------------------------------------------------
 # Vector spaces (bag of words, Lecture 4 / Lab 1)
 # ---------------------------------------------------------------------------
 
 # QA: counts of the preprocessed questions, then TF-IDF weighting (log-scaled TF)
-vectorizer = CountVectorizer(analyzer=preprocess)
+vectorizer = CountVectorizer(analyzer=preprocessing.preprocess)
 tf_transformer = TfidfTransformer(use_idf=True,sublinear_tf=True)
 
 # Intents: a separate vectorizer with its own preprocessing; plain counts for the checkpoint
-intent_vectorizer = CountVectorizer(analyzer=preprocess_intent)
+intent_vectorizer = CountVectorizer(analyzer=preprocessing.preprocess_intent)
 
 # Fit ONCE on the stored text; user input is only ever transformed into this space (Lab 1 B6)
 questions_matrix_raw = vectorizer.fit_transform(questions)
@@ -176,7 +130,7 @@ def answer_question(top_doc):
         # so it isn't treated as a new query (context tracking)
         print(f"Bot: Is this what you mean ? '{questions[top_doc[0]]}'")
         confirmation = input("You: ").strip().lower()
-        if confirmation in yes_words:
+        if confirmation in word_lists.yes_words:
             answer = f"Bot: {answers[top_doc[0]]}"
         else:
             answer = "Bot: Sorry about that. Could you try rewording your question?"
@@ -217,7 +171,7 @@ def match_intent(top_doc):
 def count_unknown_words(user_input):
     # Words the intent vectorizer never saw in intents.csv are dropped by transform,
     # so count them: many unknown words suggests a factual question, not an intent
-    tokens = preprocess_intent(user_input)
+    tokens = preprocessing.preprocess_intent(user_input)
     unknown = [token for token in tokens if token not in intent_vectorizer.vocabulary_]
     return len(unknown)
 
@@ -241,31 +195,9 @@ def route(user_input):
 
 
 # ---------------------------------------------------------------------------
-# Identity management: storing the user's name in user_data/user.txt
+# Identity management: the user's name is stored in the database's user table
+# (get_user_name and save_user_name are in database.py)
 # ---------------------------------------------------------------------------
-
-# Return the saved name, or None if there isn't one yet
-def get_user_name():
-    user_file = f"{this_path}/user_data/user.txt"
-    # First run (or a fresh copy): no saved name yet, so don't try to open the file
-    if not os.path.exists(user_file):
-        return None
-    with open(user_file,newline='',encoding='UTF-8') as f:
-        name = f.readline()
-    name = name.strip()
-    if name:
-        return name
-    else:
-        return None
-
-# Save the name so it is remembered next time the bot runs (personalisation)
-def save_user_name(name):
-    user_folder = f"{this_path}/user_data"
-    # A fresh copy has no user_data folder (it's gitignored), and open() can't create folders
-    os.makedirs(user_folder, exist_ok=True)
-    # 'w' creates user.txt if it's missing and replaces any old name
-    with open(f"{user_folder}/user.txt",'w',newline='',encoding='UTF-8') as f:
-        f.write(name)
 
 
 # ---------------------------------------------------------------------------
@@ -285,7 +217,7 @@ def set_name_handler(user_input:str):
             # Stop at the first (longest) trigger found
             break
     if name:
-        save_user_name(name)
+        database.save_user_name(name)
         return f"Bot: Nice to meet you, {name}!"
     else:
         # No name after the trigger (e.g. just "call me"): don't overwrite the saved name, ask again
@@ -301,14 +233,14 @@ def ask_for_name(question:str):
         return set_name_handler(reply)
     name = reply.strip(" .,!?")
     if name:
-        save_user_name(name)
+        database.save_user_name(name)
         return f"Bot: Nice to meet you, {name}!"
     else:
         return "Bot: No problem! You can tell me later by saying \"call me ...\"."
 
 # ask_name: tell the user their name, or ask for it if it isn't known yet
 def ask_name_handler(user_input:str):
-    name = get_user_name()
+    name = database.get_user_name()
     if name:
         return f"Bot: Your name is {name}."
     else:
@@ -317,7 +249,7 @@ def ask_name_handler(user_input:str):
 
 # greeting: welcome back a known user, or say hello and ask a new user's name
 def greeting_handler(user_input:str):
-    name = get_user_name()
+    name = database.get_user_name()
     if name:
         # Returning user: welcome them back by name (personalisation)
         return f"Bot: Hello again, {name}! How can I help you today?"
@@ -326,7 +258,7 @@ def greeting_handler(user_input:str):
 
 # small_talk: a friendly fixed reply (conversational markers, Lecture 11)
 def small_talk_handler(user_input:str):
-    name = get_user_name()
+    name = database.get_user_name()
     # Use the name when we know it (personalisation), then point back to what the bot can do
     if name:
         return f"Bot: I'm doing well, thanks for asking, {name}! Ask me a question whenever you're ready."
@@ -335,7 +267,7 @@ def small_talk_handler(user_input:str):
 
 # help: list what the bot can do (discoverability, Lecture 11)
 def help_handler(user_input:str):
-    name = get_user_name()
+    name = database.get_user_name()
     opening = f"Here's what I can do, {name}:" if name else "Here's what I can do:"
     # Discoverability: each ability comes with an example the user can copy
     return (f"Bot: {opening}\n"
@@ -357,6 +289,8 @@ def question_handler(user_input:str):
 # ---------------------------------------------------------------------------
 
 def main():
+    # Build the database tables and fill the catalogue from the CSVs before chatting
+    database.setup_database()
     # The bot speaks first: greets a returning user by name, or asks a new user for their name
     print(greeting_handler(""))
     while True:

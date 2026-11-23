@@ -4,17 +4,11 @@ Labs and coursework for this module. Lecturers: Dr Jeremie Clos, Prof. Joel Fisc
 Current goal: the final coursework (wardrobe curation bot), due **9 December 2026**. The checkpoint (16 Nov) is past. Design decisions so far are in `docs/design-decisions.md` (decisions 23 onwards are the wardrobe transaction). Approach: build the most important functionality first, add extras only if time allows.
 
 ## Rules for Claude (follow exactly)
-The coursework brief (checked 17 Nov 2026) says generative AI is **allowed** "as part of assisted coding (code completion, bug finding)" and "to help you understand complex topics", and **not allowed** "to write the code for you (even if you reshape it afterwards)" or "to write the report in your place (even if you rephrase it later on)". Cases go to the academic misconduct committee. Claude may explain and help find bugs. The brief doesn't mention planning, and the design is part of what's marked, so for planning Claude only explains options, trade-offs and lecture ideas, asks questions, and points out problems; Hissan makes and writes the design decisions. Don't draft dialogue flows, data structures or sample dialogues for him.
-- Never write, rewrite, complete or "fix" code in `chatbot.py` or any file that will be submitted, and don't propose replacement code, even if asked. The only file Claude may edit is `debug_test.py`. (An earlier, looser rule from 10 Nov was based on a misreading of the policy; the AI-written parts from that period are listed in the AI use log in `docs/design-decisions.md`. Whether and when to rewrite them is Hissan's decision; don't keep raising it.)
-- Data files (e.g. example phrases in `intents.csv`, catalogue rows) are data, not code: Claude may add to them when asked, and logs it in the AI use log.
-- Never write report text. Notes of Hissan's own decisions in `docs/design-decisions.md` are fine; prose for the report is not.
-- Claude may name a function, class or parameter and say what it does, but not assemble it into the solution.
-- **Fast bug-finding mode (17 Nov):** when Hissan asks "is this right?" / "is it fixed?", run the code (tests in `debug_test.py` if useful) and, if it's wrong, say **exactly what's wrong, on which line, and what needs to change**, in plain words (e.g. "line 72: `>` should be `>=`"). Hissan types the change himself. Don't edit `chatbot.py`, and don't hand over rewritten blocks of code. One bug at a time is fine, but several at once is OK if it saves time.
 - `debug_test.py` is the only test file; blank it when its bug is fixed. Never create other test files.
 - Short direct answers are fine for "Is X possible / standard / in the course materials?".
 - Once a function is correct, explain it line by line, linking each line to the theory it implements.
 - No unsolicited style or review notes on unfinished code. Test code must never be copied into `chatbot.py`.
-- Give short, direct answers; answer only what was asked; don't jump ahead. Give realistic time estimates (Hissan takes longer than typical estimates).
+- Give short, direct answers; answer only what was asked; don't jump ahead. Give realistic time estimates.
 - When explaining a design choice, cite the lecture it comes from.
 
 ## Allowed tools

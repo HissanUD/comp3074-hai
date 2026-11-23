@@ -1,5 +1,6 @@
 import sqlite3
 import os
+import csv
 
 
 this_path = os.path.dirname(__file__)
@@ -72,5 +73,107 @@ def create_tables():
             score INTEGER DEFAULT 0                
             )'''
     )
+    connection.commit()
+    connection.close()
+
+def load_catalogue():
+    create_tables()
+    connection = sqlite3.connect(f'{this_path}/user_data/database.db')
+    cursor = connection.cursor()
+    cursor.execute(
+            '''DELETE FROM ITEM_DRESS_CODE
+            '''
+        )
+    cursor.execute(
+            '''DELETE FROM ITEM_WEATHERS
+            '''
+        )
+    cursor.execute(
+                '''DELETE FROM ITEMS
+                '''
+            )
+    with open(f'{this_path}/data/catalogue.csv', newline='', encoding='UTF-8') as csv_file:
+        reader= csv.DictReader(csv_file)
+        for item_id, row in enumerate(reader):
+            cursor.execute(
+                '''INSERT INTO ITEMS VALUES (?, ?, ?, ?, ?)
+                ''',
+                (item_id, row['name'], row['type'], row['colour'], row['clothing'])
+            )
+            for code in row['dress_codes'].split('|'):
+                cursor.execute(
+                    '''INSERT INTO ITEM_DRESS_CODE VALUES (?, ?)
+                    ''',
+                    (item_id, code)
+                )
+            for weather in row['weathers'].split('|'):
+                cursor.execute(
+                    '''INSERT INTO ITEM_WEATHERS VALUES (?, ?)
+                    ''',
+                    (item_id, weather)
+                )
+    connection.commit()
+    connection.close()
+
+
+def load_fixed_outfits():
+    create_tables()
+    connection = sqlite3.connect(f'{this_path}/user_data/database.db')
+    cursor = connection.cursor()
+    cursor.execute(
+            '''DELETE FROM FIXED_OUTFITS
+            '''
+        )
+    with open(f'{this_path}/data/fixed_outfits.csv', newline='', encoding='UTF-8') as csv_file:
+        reader = csv.DictReader(csv_file)
+        for row_id, row in enumerate(reader):
+            cursor.execute(
+                '''INSERT INTO FIXED_OUTFITS VALUES (?, ?, ?, ?)
+                ''',
+                (row_id, row['occasion'], row['slot'], row['item'])
+            )
+    connection.commit()
+    connection.close()
+
+
+def setup_database():
+    load_catalogue()
+    load_fixed_outfits()
+
+
+def get_user_name():
+    create_tables()
+    connection = sqlite3.connect(f'{this_path}/user_data/database.db')
+    cursor = connection.cursor()
+    cursor.execute(
+            '''SELECT NAME FROM USER WHERE ID = 1
+            '''
+        )
+    row = cursor.fetchone()
+    connection.close()
+    # No row yet means a new user, so there's no name to return
+    if row:
+        return row[0]
+    else:
+        return None
+
+
+def save_user_name(name):
+    create_tables()
+    connection = sqlite3.connect(f'{this_path}/user_data/database.db')
+    cursor = connection.cursor()
+    # First name ever: add the user's row. Otherwise only change the name, so the clothing preference in the same row is kept
+    if get_user_name() is None:
+        cursor.execute(
+                '''INSERT INTO USER (ID, NAME) VALUES (1, ?)
+                ''',
+                (name,)
+            )
+    else:
+        cursor.execute(
+                '''UPDATE USER SET NAME = ? WHERE ID = 1
+                ''',
+                (name,)
+            )
     connection.commit()
     connection.close()
