@@ -12,6 +12,7 @@ import os
 import database
 import preprocessing
 import word_lists
+import outfit
 
 
 # ---------------------------------------------------------------------------
@@ -201,7 +202,8 @@ def route(user_input):
 
 
 # ---------------------------------------------------------------------------
-# Handlers: one per intent. Each takes the user's input and returns the bot's reply.
+# Handlers: one per intent. Each takes the user's input and returns the 
+# bot's reply.
 # ---------------------------------------------------------------------------
 
 # set_name: pull the name out of "my name is X" / "call me X" / ... and save it
@@ -284,6 +286,37 @@ def question_handler(user_input:str):
     return answer_question(top_doc)
 
 
+#----------------------------------------------------------------------------
+# Dialogue States
+#----------------------------------------------------------------------------
+def normal_state(user_input,state):
+    # Similarity-based intent matching picks the intent, then the matching handler replies
+    intent = route(user_input)
+    if intent == 'greeting':
+        reply = greeting_handler(user_input)
+    elif intent == 'set_name':
+        reply = set_name_handler(user_input)
+    elif intent == 'ask_name':
+        reply = ask_name_handler(user_input)
+    elif intent == 'small_talk':
+        reply = small_talk_handler(user_input)
+    elif intent == 'help':
+        reply = help_handler(user_input)
+    elif intent == 'outfit':
+        state['details'] = outfit.find_details(user_input)
+        state['mode'] = 'collecting'
+        reply = "Bot: Let's get to it!"
+    else:
+        reply = question_handler(user_input)
+    if intent != 'outfit':
+        state['offer_count'] += 1
+    if state['offer_count'] == 3 and not state['outfit_made']:
+        reply = reply + "\nBot: Would you like to plan an outfit?" 
+        state['mode'] = 'offer'
+    return reply
+
+
+
 # ---------------------------------------------------------------------------
 # Main loop (dialogue manager)
 # ---------------------------------------------------------------------------
@@ -291,6 +324,19 @@ def question_handler(user_input:str):
 def main():
     # Build the database tables and fill the catalogue from the CSVs before chatting
     database.setup_database()
+    # Dictionary which holds the current state information
+    state = {
+        'mode':'normal',
+        'details':{},
+        'misses':0,
+        'offer_count':0,
+        'asking': None,
+        'outfit_made': False,
+        'suggested_styles':[],
+        'outfit': None,
+        'swap_slot':None,
+        'swap_options':[]
+        }
     # The bot speaks first: greets a returning user by name, or asks a new user for their name
     print(greeting_handler(""))
     while True:
@@ -302,20 +348,7 @@ def main():
         if user_input.lower() == 'exit':
             print('Bot: Goodbye!')
             break
-        # Similarity-based intent matching picks the intent, then the matching handler replies
-        intent = route(user_input)
-        if intent == 'greeting':
-            reply = greeting_handler(user_input)
-        elif intent == 'set_name':
-            reply = set_name_handler(user_input)
-        elif intent == 'ask_name':
-            reply = ask_name_handler(user_input)
-        elif intent == 'small_talk':
-            reply = small_talk_handler(user_input)
-        elif intent == 'help':
-            reply = help_handler(user_input)
-        else:
-            reply = question_handler(user_input)
+        reply = normal_state(user_input,state)
         print(reply)
 
 if __name__ == '__main__':

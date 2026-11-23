@@ -92,3 +92,8 @@ clothing_words = {
     'anything' : 'mix',
     'no preference' : 'mix'
 }
+
+#Words for if the user wants to cancel the current transaction
+
+cancel_words = ['cancel', 'stop', 'never mind', 'nevermind', 'forget it',
+                'quit', 'abort', 'start over', "i've changed my mind", 'not anymore']
