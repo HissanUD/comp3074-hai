@@ -13,6 +13,7 @@ import database
 import preprocessing
 import word_lists
 import outfit
+from enum import Enum
 
 
 # ---------------------------------------------------------------------------
@@ -44,6 +45,7 @@ answers = []
 intents = []
 phrases = []
 
+offer_question = "Would you like to plan an outfit today?"
 # Load the QA pairs from the CSV file (QA is not hard-coded).
 # csv.DictReader handles answers that contain commas inside quotes; UTF-8 avoids decode errors on Windows
 with open(f"{this_path}/data/COMP3074-CW1-Dataset.csv",newline='',encoding='UTF-8') as csv_file:
@@ -63,6 +65,19 @@ with open(f"{this_path}/data/intents.csv",newline='',encoding='UTF-8') as csv_fi
 # Longest first, so "you can call me" is tried before "call me".
 name_triggers = [phrase for i, phrase in enumerate(phrases) if intents[i] == 'set_name']
 name_triggers.sort(key=len, reverse=True)
+
+
+# The dialogue states (decision 34): what the bot is currently waiting for
+class Mode(Enum):
+    NORMAL = 'normal'
+    OFFER = 'offer'
+    COLLECTING = 'collecting'
+    STYLE_CHECK = 'style check'
+    STUCK = 'stuck'
+    CONFIRM = 'confirm details'
+    WHICH_DETAIL = 'which detail is wrong'
+    HAPPY = 'happy with outfit'
+    CHOOSE_SWAP = 'choose swap'
 
 
 # ---------------------------------------------------------------------------
@@ -184,6 +199,8 @@ def route(user_input):
     sim_scores = search_intents(user_input)
     top_intent = rank_search(sim_scores)
     intent = match_intent(top_intent)
+    if intent == 'outfit':
+        return 'outfit'
     qa_sim_scores = search_docs(user_input)
     top_search = rank_search(qa_sim_scores)
     if top_search[1] >= top_intent[1]:
@@ -254,7 +271,7 @@ def greeting_handler(user_input:str):
     name = database.get_user_name()
     if name:
         # Returning user: welcome them back by name (personalisation)
-        return f"Bot: Hello again, {name}! How can I help you today?"
+        return f"Bot: Hello again, {name}!"
     # New user: say hello and ask for the name
     return ask_for_name("Bot: Hello! What's your name?")
 
@@ -304,16 +321,37 @@ def normal_state(user_input,state):
         reply = help_handler(user_input)
     elif intent == 'outfit':
         state['details'] = outfit.find_details(user_input)
-        state['mode'] = 'collecting'
+        state['mode'] = Mode.COLLECTING
         reply = "Bot: Let's get to it!"
     else:
         reply = question_handler(user_input)
     if intent != 'outfit':
         state['offer_count'] += 1
     if state['offer_count'] == 3 and not state['outfit_made']:
-        reply = reply + "\nBot: Would you like to plan an outfit?" 
-        state['mode'] = 'offer'
+        reply = reply + "\nBot: " + offer_question 
+        state['mode'] = Mode.OFFER
     return reply
+
+def offer_state(user_input:str,state):
+    answer = user_input.lower().strip()
+    if answer in word_lists.yes_words:
+        state['details'] = {}
+        state['mode'] = Mode.COLLECTING
+        return "Bot: Great, let's plan an outfit!"
+    elif answer in word_lists.no_words:
+        state['mode'] = Mode.NORMAL
+        state['offer_count'] = 0
+        return "Bot: No problem, can I help you with anything else?"
+    intent = route(user_input)
+    if intent == 'outfit':
+        state['details'] = outfit.find_details(user_input)
+        state['mode'] = Mode.COLLECTING
+        return "Bot: Great this is amazing"
+    state['mode'] = Mode.NORMAL
+    state['offer_count'] = 0
+    return normal_state(user_input,state)
+        
+
 
 
 
@@ -326,7 +364,7 @@ def main():
     database.setup_database()
     # Dictionary which holds the current state information
     state = {
-        'mode':'normal',
+        'mode':Mode.NORMAL,
         'details':{},
         'misses':0,
         'offer_count':0,
@@ -339,6 +377,8 @@ def main():
         }
     # The bot speaks first: greets a returning user by name, or asks a new user for their name
     print(greeting_handler(""))
+    print("Bot: " + offer_question)
+    state['mode'] = Mode.OFFER
     while True:
         user_input = input('You: ').strip()
         # Empty input (just Enter or spaces): reprompt instead of searching for nothing
@@ -348,8 +388,13 @@ def main():
         if user_input.lower() == 'exit':
             print('Bot: Goodbye!')
             break
-        reply = normal_state(user_input,state)
-        print(reply)
+        if state['mode'] == Mode.NORMAL:
+            print(normal_state(user_input,state))
+        elif state['mode'] == Mode.OFFER:
+            print(offer_state(user_input,state))   
+        else:
+            print("Bot: Uhhhhhh outift questions are coming soon in version 2.0!")
+            state['mode'] = Mode.NORMAL
 
 if __name__ == '__main__':
     main()
