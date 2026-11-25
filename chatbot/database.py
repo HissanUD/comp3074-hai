@@ -177,3 +177,19 @@ def save_user_name(name):
             )
     connection.commit()
     connection.close()
+
+def get_clothing_preference():
+    create_tables()
+    connection = sqlite3.connect(f'{this_path}/user_data/database.db')
+    cursor = connection.cursor()
+    cursor.execute(
+            '''SELECT CLOTHING_PREFERENCE FROM USER WHERE ID = 1
+            '''
+        )
+    row = cursor.fetchone()
+    connection.close()
+    # No row yet means a new user, so there's no preference to return
+    if row:
+        return row[0]
+    else:
+        return None

@@ -31,3 +31,22 @@ def find_details(user_input):
                 # Only the first match per detail is kept (decision 31)
                 break
     return details
+
+# During transaction check which details are still to be given by user, and return the next detail to ask or None if complete
+def next_missing(details,saved_preference):
+    preference = details.get('clothing',saved_preference)
+    if 'clothing' not in details and saved_preference is None:
+        return 'clothing'
+    elif 'occasion' not in details:
+        return 'occasion'
+    elif details['occasion'] not in word_lists.occasion_dress_codes and preference == 'mix' and 'fixed_version' not in details:
+        return 'fixed_version'
+    elif details['occasion'] not in word_lists.occasion_dress_codes:
+        return None
+    elif 'dress_code' not in details and len(word_lists.occasion_dress_codes[details['occasion']])>1:
+        return 'dress_code'
+    elif 'weather' not in details:
+        return 'weather'
+    return None
+    
+    
