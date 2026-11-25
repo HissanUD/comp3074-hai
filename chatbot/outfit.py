@@ -4,6 +4,7 @@ import preprocessing
 import word_lists
 
 
+
 # Each detail the bot collects, paired with the dict of words that mean it
 detail_lists = [
     ('occasion', word_lists.occasion_words),
@@ -11,6 +12,14 @@ detail_lists = [
     ('dress_code', word_lists.dress_code_words),
     ('clothing', word_lists.clothing_words)
 ]
+
+# Each question asked during the transaction
+questions = {
+    'clothing': "Bot: Do you like to wear menswear, womenswear, or a mix?",
+    'occasion': "Bot: What kind of occasion do you want to dress up for, it could be for work or a date?",
+    'weather': "Bot: What's the weather like today, is it warm or cold?",
+    'fixed_version': "Bot: Would you like to wear menswear or womenswear?"
+    }
 
 
 # Find every outfit detail in one message, e.g. "an outfit for a cold wedding"
@@ -48,5 +57,6 @@ def next_missing(details,saved_preference):
     elif 'weather' not in details:
         return 'weather'
     return None
+
     
     

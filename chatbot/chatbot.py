@@ -306,6 +306,26 @@ def question_handler(user_input:str):
 #----------------------------------------------------------------------------
 # Dialogue States
 #----------------------------------------------------------------------------
+def continue_outfit(state):
+    saved = database.get_clothing_preference()
+    detail = outfit.next_missing(state['details'], saved)
+    if detail is None:
+        state['mode'] = Mode.CONFIRM
+        return "Bot: (confirmation coming soon)"
+    elif detail == 'dress_code':
+        state['mode'] = Mode.COLLECTING
+        state['asking'] = detail
+        state['misses'] = 0
+        codes = word_lists.occasion_dress_codes[state['details']['occasion']]
+        options = ' or '.join(codes)
+        return f"Bot: Should it be {options}?"
+    else:
+        state['mode'] = Mode.COLLECTING
+        state['asking'] = detail
+        state['misses'] = 0
+        return outfit.questions[detail]
+
+
 def normal_state(user_input,state):
     # Similarity-based intent matching picks the intent, then the matching handler replies
     intent = route(user_input)
@@ -321,8 +341,7 @@ def normal_state(user_input,state):
         reply = help_handler(user_input)
     elif intent == 'outfit':
         state['details'] = outfit.find_details(user_input)
-        state['mode'] = Mode.COLLECTING
-        reply = "Bot: Let's get to it!"
+        return continue_outfit(state)
     else:
         reply = question_handler(user_input)
     if intent != 'outfit':
@@ -336,8 +355,7 @@ def offer_state(user_input:str,state):
     answer = user_input.lower().strip()
     if answer in word_lists.yes_words:
         state['details'] = {}
-        state['mode'] = Mode.COLLECTING
-        return "Bot: Great, let's plan an outfit!"
+        return continue_outfit(state)
     elif answer in word_lists.no_words:
         state['mode'] = Mode.NORMAL
         state['offer_count'] = 0
@@ -345,8 +363,7 @@ def offer_state(user_input:str,state):
     intent = route(user_input)
     if intent == 'outfit':
         state['details'] = outfit.find_details(user_input)
-        state['mode'] = Mode.COLLECTING
-        return "Bot: Great this is amazing"
+        return continue_outfit(state)
     state['mode'] = Mode.NORMAL
     state['offer_count'] = 0
     return normal_state(user_input,state)
