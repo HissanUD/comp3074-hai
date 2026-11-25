@@ -58,5 +58,31 @@ def next_missing(details,saved_preference):
         return 'weather'
     return None
 
-    
-    
+
+# Every answer the bot understands for a question, as one string, e.g. "scorching, warm, mild, cold or very cold".
+# Used by the help reply and the 2nd-miss reprompt (contextual help, Lecture 11).
+# Built from the word lists, so it never goes out of date when they change
+def all_options(detail, details):
+    # The dress code options depend on the occasion, so only the ones that suit it are listed
+    if detail == 'dress_code':
+        options = word_lists.occasion_dress_codes[details['occasion']]
+    else:
+        # The fixed outfits only come in menswear and womenswear, so their question uses the clothing values
+        option_words = {
+            'occasion': word_lists.occasion_words,
+            'weather': word_lists.weather_words,
+            'clothing': word_lists.clothing_words,
+            'fixed_version': word_lists.clothing_words
+        }
+        options = []
+        # Each value once, in the order the dict lists them (a set would lose the order)
+        for value in option_words[detail].values():
+            if value not in options:
+                options.append(value)
+        # No "mix" version of a fixed outfit
+        if detail == 'fixed_version':
+            options = [value for value in options if value != 'mix']
+    # Aggregation (Lab 3): "a, b or c"
+    if len(options) == 1:
+        return options[0]
+    return ', '.join(options[:-1]) + ' or ' + options[-1]

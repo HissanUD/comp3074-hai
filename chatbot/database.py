@@ -46,8 +46,8 @@ def create_tables():
         '''CREATE TABLE IF NOT EXISTS user
         (
             id INTEGER PRIMARY KEY,
-            name TEXT NOT NULL,
-            clothing_preference TEXT              
+            name TEXT,
+            clothing_preference TEXT            
             )'''
         )
     cursor.execute(
@@ -151,7 +151,8 @@ def get_user_name():
         )
     row = cursor.fetchone()
     connection.close()
-    # No row yet means a new user, so there's no name to return
+    # No row yet means a new user, so there's no name to return.
+    # If the row was made by save_clothing_preference first, its name is NULL, which comes back as None
     if row:
         return row[0]
     else:
@@ -162,8 +163,13 @@ def save_user_name(name):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
     cursor = connection.cursor()
-    # First name ever: add the user's row. Otherwise only change the name, so the clothing preference in the same row is kept
-    if get_user_name() is None:
+    cursor.execute(
+            '''SELECT ID FROM USER WHERE ID = 1
+            '''
+        )
+    row = cursor.fetchone()
+    # No row yet: add the user's row. Otherwise only change the name, so the clothing preference in the same row is kept
+    if row is None:
         cursor.execute(
                 '''INSERT INTO USER (ID, NAME) VALUES (1, ?)
                 ''',
@@ -193,3 +199,30 @@ def get_clothing_preference():
         return row[0]
     else:
         return None
+
+
+def save_clothing_preference(preference):
+    create_tables()
+    connection = sqlite3.connect(f'{this_path}/user_data/database.db')
+    cursor = connection.cursor()
+    cursor.execute(
+            '''SELECT ID FROM USER WHERE ID = 1
+            '''
+        )
+    row = cursor.fetchone()
+    # No row yet: add the user's row with only the preference (the name stays NULL until it's given).
+    # Otherwise only change the preference, so the name in the same row is kept
+    if row is None:
+        cursor.execute(
+                '''INSERT INTO USER (ID, CLOTHING_PREFERENCE) VALUES (1, ?)
+                ''',
+                (preference,)
+            )
+    else:
+        cursor.execute(
+                '''UPDATE USER SET CLOTHING_PREFERENCE = ? WHERE ID = 1
+                ''',
+                (preference,)
+            )
+    connection.commit()
+    connection.close()

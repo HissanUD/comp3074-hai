@@ -97,3 +97,14 @@ clothing_words = {
 
 cancel_words = ['cancel', 'stop', 'never mind', 'nevermind', 'forget it',
                 'quit', 'abort', 'start over', "i've changed my mind", 'not anymore']
+
+# Replies that ask for help with the current outfit question (contextual help, Lecture 11).
+# Matched against the whole reply, not as keywords, so "I need help with a wedding outfit"
+# still has its details filled in. "Unsure" replies count as help too, so the user sees
+# the options straight away instead of getting a reprompt
+help_words = ['help', 'help me', 'help please', 'please help', 'i need help',
+              'what do you mean', 'what does that mean', "i don't understand", 'i dont understand',
+              "i don't get it", 'i dont get it', 'confused', 'huh',
+              'options', 'what are the options', 'what are my options', 'what can i say',
+              'what can i choose', 'what do i say',
+              'not sure', "i'm not sure", 'im not sure', "i don't know", 'i dont know', 'idk']
