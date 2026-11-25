@@ -3,6 +3,17 @@
 Labs and coursework for this module. Lecturers: Dr Jeremie Clos, Prof. Joel Fischer, Dr Damian Eke.
 Current goal: the final coursework (wardrobe curation bot), due **9 December 2026**. The checkpoint (16 Nov) is past. Design decisions so far are in `docs/design-decisions.md` (decisions 23 onwards are the wardrobe transaction). Approach: build the most important functionality first, add extras only if time allows.
 
+## Where we are (updated 25 Nov 2026)
+Building the outfit transaction as a state machine in `chatbot.py` (decision 34). Commit `befe002`.
+- **Done:** catalogue + fixed outfits CSVs, `database.py` (tables, loaders, name + `get_clothing_preference`), `word_lists.py`, `preprocessing.py`, `outfit.py` (`find_details`, `next_missing`, `questions`), `Mode` enum, `state` dict, `normal_state` (with offer counter), `offer_state`, start-up offer, `continue_outfit`, mode dispatch in `main`, routing fix (outfit beats QA).
+- **Next, in order (collecting state, rules in decision 34 "Collecting state details"):**
+  1. `save_clothing_preference(preference)` in `database.py` (copy of `save_user_name`; INSERT with name `''` if no row; then `get_user_name` must treat `''` as no name)
+  2. `help_words` list in `word_lists.py` (suggested in chat, not pasted yet)
+  3. `all_options(detail)` in `outfit.py`, generated from the word lists' distinct values (dress code depends on the occasion)
+  4. `collecting_state(user_input, state)` in `chatbot.py` + a `Mode.COLLECTING` branch in `main` (replacing the "coming soon" placeholder). Checks: cancel → help → `fixed_version` answer (store under `'fixed_version'`) → details found (save clothing) → unrelated non-QA intent (answer + repeat question) → not understood (misses: question again → all options → `Mode.STUCK`)
+- **Then:** confirm details, which detail is wrong, stuck, style check states → step 5 (suggest by score, fixed outfits incl. womenswear rows in `fixed_outfits.csv`, swap top 5, save to the saved-outfit tables) → step 6 ("show my outfits") → final testing → performance + usability testing → report → video.
+- **Pace:** Hissan works about 1.5–1.75× faster than estimates; about 2.5–3.5 h of code left. Test everything on a scratch copy (never touch the real `user_data/database.db`).
+
 ## Rules for Claude (follow exactly)
 - `debug_test.py` is the only test file; blank it when its bug is fixed. Never create other test files.
 - Short direct answers are fine for "Is X possible / standard / in the course materials?".
