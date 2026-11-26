@@ -3,12 +3,14 @@
 Labs and coursework for this module. Lecturers: Dr Jeremie Clos, Prof. Joel Fischer, Dr Damian Eke.
 Current goal: the final coursework (wardrobe curation bot), due **9 December 2026**. The checkpoint (16 Nov) is past. Design decisions so far are in `docs/design-decisions.md` (decisions 23 onwards are the wardrobe transaction). Approach: build the most important functionality first, add extras only if time allows.
 
-## Where we are (updated 25 Nov 2026)
+## Where we are (updated 26 Nov 2026)
 Building the outfit transaction as a state machine in `chatbot.py` (decision 34). Commit `befe002`.
 - **Done:** catalogue + fixed outfits CSVs, `database.py` (tables, loaders, name + `get_clothing_preference`), `word_lists.py`, `preprocessing.py`, `outfit.py` (`find_details`, `next_missing`, `questions`), `Mode` enum, `state` dict, `normal_state` (with offer counter), `offer_state`, start-up offer, `continue_outfit`, mode dispatch in `main`, routing fix (outfit beats QA).
 - **Also done (commit `19709a8`):** `save_clothing_preference` (user `name` column is now nullable; old databases created before this still have NOT NULL, so delete `user_data/database.db` once per laptop), `help_words`, `all_options(detail, details)`.
 - **Also done (commit `6e1de09`, 26 Nov):** `question_for` (outfit.py), `run_intent` (chatbot.py), `collecting_state` + `Mode.COLLECTING` dispatch, tested.
-- **Next:** `confirm_state` (and the real confirmation text in `continue_outfit` instead of the placeholder), then which detail is wrong, stuck, style check states → step 5 (suggest by score, fixed outfits incl. womenswear rows in `fixed_outfits.csv`, swap top 5, save to the saved-outfit tables) → step 6 ("show my outfits") → final testing → performance + usability testing → report → video.
+- **Also done (26 Nov, not committed yet):** the other outfit states (confirm details, style check, stuck, which detail is wrong, happy with outfit, choose swap) and step 5 (suggesting by score with random ties, fixed outfits in both versions with womenswear rows, swapping, saving). Details and test results are in decisions 32 and 34.
+- **Fixed (26 Nov):** offer replies like "yes for a gym session" now start the task; help lists "Plan an outfit" first.
+- **Next:** step 6 ("show my outfits") → final testing → performance + usability testing → report → video.
 - **Pace:** Hissan works about 1.5–1.75× faster than estimates; about 2.5–3.5 h of code left. Test everything on a scratch copy (never touch the real `user_data/database.db`).
 
 ## Rules for Claude (follow exactly)
@@ -27,8 +29,8 @@ Hissan's own rule (17 Nov 2026): **do things the way the lab sheets (Labs 0–4)
 - Lab 2: `train_test_split` (`stratify`, `test_size`, `random_state`), `LogisticRegression`, `MultinomialNB`, `SVC`, `KNeighborsClassifier`, `MLPClassifier`, `RandomForestClassifier`, `StratifiedKFold`, `cross_val_score`, `make_pipeline`, `TfidfVectorizer` (used in the examples), `resample` (bootstrapping), `accuracy_score`, `f1_score`, `confusion_matrix`, `classifier.predict([text])`, `pickle` / `joblib`. Appendix tips: data augmentation, class imbalance, a classifier per decision (e.g. yes/no/maybe, intent routing), chatbot as a state machine.
 - Lab 3: template NLG (`.format`, f-strings), `dict.get`, `any(...)`, `set()`, `continue`, conditional expressions (`x if c else y`), `str.capitalize`, rule/heuristic content determination, user preferences, document structuring, aggregation, lexical choice (rule-based dict, WordNet synonyms), referring expressions, realisation, `DummyClassifier`, `DecisionTreeClassifier`.
 - Lab 4: `classification_report`, `DummyClassifier(strategy='most_frequent')` as a baseline, accuracy / precision / recall / F1 / confusion matrix for routing, Precision@K / Recall@K / MRR / NDCG for QA, threshold vs cost trade-offs, text normalisation for answer checking, Wilcoxon + Holm (`scipy.stats.wilcoxon`, `statsmodels`), CUQ usability questionnaire with reverse coding, box plots / heatmaps / stacked bars (`seaborn`, `matplotlib`, `pandas`). Note: `statsmodels`, `seaborn`, `matplotlib` and `pandas` are not in the coursework's allowed list for the chatbot itself; at most use them in separate evaluation scripts, and check the brief first.
-- Not in the lab sheets but **approved by Hissan (17 Nov)** as sensible standard-library / basic library use, already in `chatbot.py`: `csv` module, `os.path.exists`, `os.path.dirname` / `__file__`, `os.makedirs`, `f.readline()`, `.toarray()`, numpy `.any()`, the `vocabulary_` attribute, `sort(key=len)`, `strip()` with arguments, type hints, and `enum` (approved 24 Nov, for the dialogue state names).
-- Still not in the lab sheets (ask first): `random`, `datetime`, `sklearn.metrics.pairwise.cosine_similarity`, `numpy.argsort`, and anything else new.
+- Not in the lab sheets but **approved by Hissan (17 Nov)** as sensible standard-library / basic library use, already in `chatbot.py`: `csv` module, `os.path.exists`, `os.path.dirname` / `__file__`, `os.makedirs`, `f.readline()`, `.toarray()`, numpy `.any()`, the `vocabulary_` attribute, `sort(key=len)`, `strip()` with arguments, type hints, and `enum` (approved 24 Nov, for the dialogue state names), `random` (approved 26 Nov, `random.choice` for outfit tie-breaks).
+- Still not in the lab sheets (ask first): `datetime`, `sklearn.metrics.pairwise.cosine_similarity`, `numpy.argsort`, and anything else new.
 
 ## Marking reminders
 - Each component gets the mark of its weakest criterion, so robustness beats cleverness.

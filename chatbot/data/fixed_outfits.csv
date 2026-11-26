@@ -1,13 +1,24 @@
-occasion,slot,item
-wedding,top,white dress shirt
-wedding,bottom,charcoal trousers
-wedding,outer,charcoal suit jacket
-wedding,shoes,black smart shoes
-funeral,top,white dress shirt
-funeral,bottom,charcoal trousers
-funeral,outer,black wool coat
-funeral,shoes,black smart shoes
-graduation,top,light blue oxford shirt
-graduation,bottom,charcoal trousers
-graduation,outer,navy blazer
-graduation,shoes,black smart shoes
+occasion,slot,item,clothing
+wedding,top,white dress shirt,menswear
+wedding,bottom,charcoal trousers,menswear
+wedding,outer,charcoal suit jacket,menswear
+wedding,shoes,black smart shoes,menswear
+funeral,top,white dress shirt,menswear
+funeral,bottom,charcoal trousers,menswear
+funeral,outer,black wool coat,menswear
+funeral,shoes,black smart shoes,menswear
+graduation,top,light blue oxford shirt,menswear
+graduation,bottom,charcoal trousers,menswear
+graduation,outer,navy blazer,menswear
+graduation,shoes,black smart shoes,menswear
+wedding,dress,floral summer dress,womenswear
+wedding,outer,navy blazer,womenswear
+wedding,shoes,black heels,womenswear
+funeral,dress,black midi dress,womenswear
+funeral,outer,black wool coat,womenswear
+funeral,legwear,black tights,womenswear
+funeral,shoes,black heels,womenswear
+graduation,top,cream blouse,womenswear
+graduation,outer,navy blazer,womenswear
+graduation,bottom,charcoal trousers,womenswear
+graduation,shoes,black heels,womenswear

@@ -290,6 +290,7 @@ def help_handler(user_input:str):
     opening = f"Here's what I can do, {name}:" if name else "Here's what I can do:"
     # Discoverability: each ability comes with an example the user can copy
     return (f"Bot: {opening}\n"
+            "  - Plan an outfit, e.g. \"I need an outfit for work\"\n"
             "  - Answer questions, e.g. \"What are stocks and bonds?\"\n"
             "  - Remember your name, e.g. \"call me Sam\"\n"
             "  - Tell you your name, e.g. \"What is my name?\"\n"
@@ -307,11 +308,21 @@ def question_handler(user_input:str):
 # Dialogue States
 #----------------------------------------------------------------------------
 def continue_outfit(state):
+    # A style that doesn't suit the occasion ("casual" for work) is checked before anything else.
+    # Every route through the task passes here, so it's caught however the style was given
+    better = outfit.better_styles(state['details'])
+    if better:
+        state['mode'] = Mode.STYLE_CHECK
+        state['suggested_styles'] = better
+        state['misses'] = 0
+        return outfit.style_check_question(state['details'])
     saved = database.get_clothing_preference()
     detail = outfit.next_missing(state['details'], saved)
     if detail is None:
         state['mode'] = Mode.CONFIRM
-        return "Bot: (confirmation coming soon)"
+        state['asking'] = None
+        state['misses'] = 0
+        return outfit.confirmation_for(state['details'], saved)
     else:
         state['mode'] = Mode.COLLECTING
         state['asking'] = detail
@@ -356,10 +367,19 @@ def offer_state(user_input:str,state):
     if answer in word_lists.yes_words:
         state['details'] = {}
         return continue_outfit(state)
-    elif answer in word_lists.no_words:
+    # The first word on its own, so longer replies like "yes, for a wedding" or "no, I'm fine" are understood
+    first_word = answer.split()[0].strip(',.!') if answer else ''
+    # A no, or a reply that starts with one: decline. Checked before details, so "no, maybe a wedding later" isn't a yes
+    if answer in word_lists.no_words or first_word in word_lists.no_words:
         state['mode'] = Mode.NORMAL
         state['offer_count'] = 0
         return "Bot: No problem, can I help you with anything else?"
+    # A reply with outfit details ("yes for a gym session", "sure, it's for work"), or one that starts with yes
+    # ("yes I'd love that"): start the task. Checked before route, which can send these to QA or set_name
+    found = outfit.find_details(user_input)
+    if found or first_word in word_lists.yes_words:
+        state['details'] = found
+        return continue_outfit(state)
     intent = route(user_input)
     if intent == 'outfit':
         state['details'] = outfit.find_details(user_input)
@@ -367,6 +387,55 @@ def offer_state(user_input:str,state):
     state['mode'] = Mode.NORMAL
     state['offer_count'] = 0
     return normal_state(user_input,state)
+
+
+# Leave the outfit task and go back to normal chat (used by every outfit state when the user cancels)
+def stop_outfit(state):
+    state['mode'] = Mode.NORMAL
+    state['details'] = {}
+    state['asking'] = None
+    state['outfit'] = None
+    state['offer_count'] = 0
+    return "Bot: No problem, I've stopped planning the outfit. What else can I help with?"
+
+
+# The stuck question, worded for where the bot got stuck. It says what skipping will do,
+# so the default is never a surprise
+def stuck_question(state):
+    origin = state['stuck_from']
+    details = state['details']
+    if origin == Mode.CONFIRM:
+        return "Bot: Shall we skip this and go with these details, or stop?"
+    elif origin == Mode.WHICH_DETAIL:
+        return "Bot: Shall we skip this and go with the details as they are, or stop?"
+    elif origin == Mode.STYLE_CHECK:
+        return f"Bot: Shall we skip this and keep {details['dress_code']}, or stop?"
+    return f"Bot: Shall we skip this question (I'll assume {outfit.default_phrase(state['asking'], details)}), or stop?"
+
+
+# After the 3rd miss in any outfit state: remember where the bot got stuck, then offer skip or stop
+# (escalating error handling, Lecture 11: the last level offers a way out)
+def go_stuck(state):
+    state['stuck_from'] = state['mode']
+    state['mode'] = Mode.STUCK
+    return "Bot: Sorry, I'm still not sure.\n" + stuck_question(state)
+
+
+# Fill in or overwrite the details found in a reply ("actually it's freezing" changes an earlier answer)
+def fill_details(found, state):
+    details = state['details']
+    for detail in found:
+        details[detail] = found[detail]
+    # A new occasion makes the old dress code out of date (casual for everyday doesn't suit work),
+    # so it's cleared (None) and asked again, unless the reply gave a new one too
+    if 'occasion' in found and 'dress_code' not in found:
+        details['dress_code'] = None
+    # A new occasion or style hasn't been through the style check yet
+    if 'occasion' in found or 'dress_code' in found:
+        details['style_confirmed'] = False
+    # The clothing preference is remembered for next time (personalisation, decision 29)
+    if 'clothing' in found:
+        database.save_clothing_preference(found['clothing'])
 
 
 # Collecting state: the bot has asked for one outfit detail (state['asking']) and reads the reply.
@@ -378,11 +447,7 @@ def collecting_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     # 1. Cancel: leave the task and go back to normal chat
     if answer in word_lists.cancel_words:
-        state['mode'] = Mode.NORMAL
-        state['details'] = {}
-        state['asking'] = None
-        state['offer_count'] = 0
-        return "Bot: No problem, I've stopped planning the outfit. What else can I help with?"
+        return stop_outfit(state)
     # 2. Help: list every answer the bot understands for this question, then ask it again (contextual help, Lecture 11)
     if answer in word_lists.help_words:
         return f"Bot: You can say {outfit.all_options(asking, details)}.\n" + outfit.question_for(asking, details)
@@ -393,11 +458,7 @@ def collecting_state(user_input:str, state):
         return continue_outfit(state)
     # 4. Any details found: fill them in or overwrite earlier ones ("actually it's freezing"), then the next question
     if found:
-        for detail in found:
-            details[detail] = found[detail]
-        # The clothing preference is remembered for next time (personalisation, decision 29)
-        if 'clothing' in found:
-            database.save_clothing_preference(found['clothing'])
+        fill_details(found, state)
         return continue_outfit(state)
     # 5. An unrelated request ("what's my name?"): answer it, then repeat the question, so the task isn't lost (context tracking).
     # QA doesn't count: a reply QA would get ("dunno") is treated as not understood instead
@@ -410,8 +471,295 @@ def collecting_state(user_input:str, state):
         return "Bot: Sorry, I didn't catch that.\n" + outfit.question_for(asking, details)
     elif state['misses'] == 2:
         return f"Bot: Sorry, I still didn't catch that. You can say {outfit.all_options(asking, details)}."
-    state['mode'] = Mode.STUCK
-    return "Bot: Sorry, I'm still not sure. Shall we skip this question or stop?"
+    return go_stuck(state)
+
+
+# Style check state: the user picked a style that doesn't usually suit the occasion, and the bot
+# suggested better ones (state['suggested_styles']). The user can switch, or keep their own (decision 34)
+def style_check_state(user_input:str, state):
+    answer = user_input.lower().strip(' ?!.')
+    details = state['details']
+    suggested = state['suggested_styles']
+    # The suggestions joined as "a or b" (aggregation, Lab 3)
+    options = ' or '.join(suggested)
+    if answer in word_lists.cancel_words:
+        return stop_outfit(state)
+    # Help: say what each answer does, then ask again (contextual help, Lecture 11)
+    if answer in word_lists.help_words:
+        return (f"Bot: Say {options} to change the style, or yes to keep {details['dress_code']}.\n"
+                + outfit.style_check_question(details))
+    found = outfit.find_details(user_input)
+    # One of the suggested styles: switch to it
+    if found.get('dress_code') in suggested:
+        details['dress_code'] = found['dress_code']
+        return continue_outfit(state)
+    # "Yes" (= "I'm sure") or their own style again: keep it, and don't ask again
+    if answer in word_lists.yes_words or found.get('dress_code') == details['dress_code']:
+        details['style_confirmed'] = True
+        return continue_outfit(state)
+    # "No": with one suggestion, use it; with two, ask which one and stay in this state
+    if answer in word_lists.no_words:
+        if len(suggested) == 1:
+            details['dress_code'] = suggested[0]
+            return continue_outfit(state)
+        return f"Bot: No problem. Which one would you like: {options}?"
+    # Any other detail (a different style, or a new occasion): fill it in, which checks the style again
+    if found:
+        fill_details(found, state)
+        return continue_outfit(state)
+    # Not understood: reprompt with the choices, and the 3rd miss goes to stuck (escalating reprompts, Lecture 11)
+    state['misses'] += 1
+    if state['misses'] < 3:
+        return f"Bot: Sorry, I didn't catch that. Would you like {options}, or to keep {details['dress_code']}?"
+    return go_stuck(state)
+
+
+# Confirm details state: the bot has repeated the details back and asked "is that right?"
+# (explicit confirmation before suggesting, decision 34)
+def confirm_state(user_input:str, state):
+    answer = user_input.lower().strip(' ?!.')
+    confirmation = outfit.confirmation_for(state['details'], database.get_clothing_preference())
+    # Cancel: leave the task
+    if answer in word_lists.cancel_words:
+        return stop_outfit(state)
+    # Help: say how to answer, then ask again (contextual help, Lecture 11)
+    if answer in word_lists.help_words:
+        return "Bot: Say yes if that's right, or tell me what to change, e.g. the occasion or the weather.\n" + confirmation
+    # Yes: suggest the outfit
+    if answer in word_lists.yes_words:
+        return suggest_outfit(state)
+    # A plain no: ask which part is wrong
+    if answer in word_lists.no_words:
+        state['mode'] = Mode.WHICH_DETAIL
+        state['misses'] = 0
+        return outfit.which_detail_question(state['details'])
+    # A no that already holds the correction ("no, it's freezing"): fill it in and confirm again,
+    # skipping the "which part?" question. continue_outfit asks any question the change makes necessary
+    found = outfit.find_details(user_input)
+    if found:
+        fill_details(found, state)
+        return continue_outfit(state)
+    # Not understood: ask for a yes or no, and the 3rd miss goes to stuck (escalating reprompts, Lecture 11)
+    state['misses'] += 1
+    if state['misses'] < 3:
+        return "Bot: Sorry, is that right? Please answer yes or no.\n" + confirmation
+    return go_stuck(state)
+
+
+# Which detail is wrong state: the user said no to the confirmation, and the bot asked which part to change (decision 34)
+def which_detail_state(user_input:str, state):
+    answer = user_input.lower().strip(' ?!.')
+    details = state['details']
+    question = outfit.which_detail_question(details)
+    # All of it: start the questions again. Checked before cancel, because "start over" is in both lists
+    if answer in word_lists.restart_words:
+        state['details'] = {}
+        return "Bot: No problem, let's start again.\n" + continue_outfit(state)
+    if answer in word_lists.cancel_words:
+        return stop_outfit(state)
+    # Help: explain both ways of answering (contextual help, Lecture 11)
+    if answer in word_lists.help_words:
+        return ("Bot: Tell me which part to change, e.g. the weather, or just give the new answer, e.g. freezing. "
+                "Say everything to start again.\n" + question)
+    # The new value straight away ("it's freezing"): fill it in, then confirm again
+    found = outfit.find_details(user_input)
+    if found:
+        fill_details(found, state)
+        return continue_outfit(state)
+    # The name of a part ("the weather"): ask its question again directly. The answer goes through the
+    # collecting state, which fills it in (and saves a new clothing preference), then confirms again
+    name = outfit.find_detail_name(user_input)
+    if name:
+        clothing = details.get('clothing', database.get_clothing_preference())
+        # For a fixed outfit with a mix preference, "clothing" means which version of the outfit
+        if name == 'clothing' and details['occasion'] not in word_lists.occasion_dress_codes and clothing == 'mix':
+            name = 'fixed_version'
+        state['mode'] = Mode.COLLECTING
+        state['asking'] = name
+        state['misses'] = 0
+        return outfit.question_for(name, details)
+    # Not understood: ask again, and the 3rd miss goes to stuck (escalating reprompts, Lecture 11)
+    state['misses'] += 1
+    if state['misses'] < 3:
+        return "Bot: Sorry, I didn't catch that.\n" + question
+    return go_stuck(state)
+
+
+# Suggest the outfit once the details are confirmed (step 5, decision 32): the fixed outfit for
+# wedding, funeral and graduation, otherwise the highest-scoring item for every slot
+def suggest_outfit(state):
+    details = state['details']
+    preference = details.get('clothing', database.get_clothing_preference())
+    if details['occasion'] not in word_lists.occasion_dress_codes:
+        # The version picked for this outfit, or the preference (a "mix" user always picks a version)
+        version = details.get('fixed_version', preference)
+        chosen = {}
+        for slot, item in database.get_fixed_outfit(details['occasion'], version):
+            chosen[slot] = item
+        notes = []
+    else:
+        chosen, notes = outfit.build_outfit(details, preference, database.get_catalogue(),
+                                            database.get_profile_scores())
+    state['outfit'] = chosen
+    state['mode'] = Mode.HAPPY
+    state['misses'] = 0
+    return outfit.show_outfit(chosen, notes)
+
+
+# Save the outfit and go back to normal chat. No more outfit offers this session (decision 34)
+def save_outfit(state, opening):
+    details = state['details']
+    # Fixed outfits don't depend on the weather, so it may not be known
+    database.save_outfit(details['occasion'], details.get('weather') or 'any', state['outfit'])
+    state['mode'] = Mode.NORMAL
+    state['details'] = {}
+    state['outfit'] = None
+    state['outfit_made'] = True
+    state['offer_count'] = 0
+    return opening + " Can I help you with anything else?"
+
+
+# Happy with outfit state: the bot showed the outfit and asked "Happy with this, or want to swap something?"
+def happy_state(user_input:str, state):
+    answer = user_input.lower().strip(' ?!.')
+    chosen = state['outfit']
+    fixed = state['details']['occasion'] not in word_lists.occasion_dress_codes
+    # Cancel: leave without saving
+    if answer in word_lists.cancel_words:
+        return stop_outfit(state)
+    # Help: say what each answer does (contextual help, Lecture 11)
+    if answer in word_lists.help_words:
+        return ("Bot: Say yes and I'll save this outfit, or tell me which part to swap, e.g. the shoes.\n"
+                + outfit.happy_question)
+    # Yes: done, so the outfit is saved automatically (decision 32: no separate "shall I save?")
+    if answer in word_lists.yes_words:
+        return save_outfit(state, "Bot: Great, I've saved this outfit for you.")
+    slot = outfit.find_slot(user_input)
+    if slot is not None or answer in word_lists.no_words or answer in word_lists.swap_words:
+        # Fixed outfits are a set, so they can't be swapped
+        if fixed:
+            return "Bot: Sorry, this outfit is a set, so its items can't be swapped.\n" + outfit.happy_question
+        # A plain no or "swap": ask which part
+        if slot is None:
+            return outfit.which_slot_question(chosen)
+        if slot not in chosen:
+            return (f"Bot: There's no {word_lists.slot_names[slot]} in this outfit.\n"
+                    + outfit.which_slot_question(chosen))
+        details = state['details']
+        preference = details.get('clothing', database.get_clothing_preference())
+        options = outfit.alternatives(slot, chosen[slot], details, preference, database.get_catalogue(),
+                                      database.get_profile_scores())
+        # Nothing else fits: say so and stay here (choose swap is never entered)
+        if not options:
+            return (f"Bot: Sorry, nothing else fits this outfit for the {word_lists.slot_names[slot]}.\n"
+                    + outfit.happy_question)
+        state['mode'] = Mode.CHOOSE_SWAP
+        state['swap_slot'] = slot
+        state['swap_options'] = options
+        state['misses'] = 0
+        return outfit.swap_list(slot, chosen[slot], options)
+    # Not understood: reprompt with an example; on the 3rd miss the outfit is saved, because it's complete
+    # and the user didn't reject it (decision 34)
+    state['misses'] += 1
+    if state['misses'] < 3:
+        return "Bot: Sorry, I didn't catch that. Happy with this outfit? Say yes, or tell me what to swap, e.g. the shoes."
+    return save_outfit(state, "Bot: I'll save this one for you, you can always ask for another.")
+
+
+# Choose swap state: the bot listed up to 5 other items for one slot and asked which one
+def choose_swap_state(user_input:str, state):
+    answer = user_input.lower().strip(' ?!.')
+    slot = state['swap_slot']
+    options = state['swap_options']
+    chosen = state['outfit']
+    current = chosen[slot]
+    if answer in word_lists.cancel_words:
+        return stop_outfit(state)
+    if answer in word_lists.help_words:
+        return ("Bot: Say the number or the name of the one you'd like, or none to keep the current one.\n"
+                + outfit.swap_list(slot, current, options))
+    # Keep the current item: back to "Happy with this?"
+    if answer in word_lists.keep_words or answer in word_lists.no_words:
+        state['mode'] = Mode.HAPPY
+        state['misses'] = 0
+        return f"Bot: No problem, I'll keep the {current}.\n" + outfit.happy_question
+    # Picked by number or name: swap it in and show the updated outfit
+    picked = outfit.pick_option(user_input, options)
+    if picked:
+        chosen[slot] = picked
+        state['mode'] = Mode.HAPPY
+        state['misses'] = 0
+        return outfit.show_outfit(chosen, [])
+    # A different part instead ("actually, different shoes"): handle it as a swap request from "Happy with this?"
+    other_slot = outfit.find_slot(user_input)
+    if other_slot is not None and other_slot != slot:
+        state['mode'] = Mode.HAPPY
+        state['misses'] = 0
+        return happy_state(user_input, state)
+    # Not understood: reprompt with the list; on the 3rd miss keep the current item
+    state['misses'] += 1
+    if state['misses'] < 3:
+        return "Bot: Sorry, I didn't catch that.\n" + outfit.swap_list(slot, current, options)
+    state['mode'] = Mode.HAPPY
+    state['misses'] = 0
+    return f"Bot: Sorry, I'm still not sure, so I'll keep the {current}.\n" + outfit.happy_question
+
+
+# Stuck state: after 3 misses the bot asked "Shall we skip this, or stop?" (decision 34).
+# What skip and a valid answer mean depends on where it got stuck (state['stuck_from'])
+def stuck_state(user_input:str, state):
+    answer = user_input.lower().strip(' ?!.')
+    origin = state['stuck_from']
+    details = state['details']
+    asking = state['asking']
+    # Stop: leave the task
+    if answer in word_lists.cancel_words:
+        return stop_outfit(state)
+    # Help: say what each answer does, then ask again (contextual help, Lecture 11)
+    if answer in word_lists.help_words:
+        return ("Bot: Say skip and I'll go with what's suggested, say stop to leave the outfit, "
+                "or just answer the question.\n" + stuck_question(state))
+    # Skip ("yes" to "shall we skip?" counts too). Checked before no_words, which also holds "skip"
+    if answer in word_lists.skip_words or answer in word_lists.yes_words:
+        state['misses'] = 0
+        if origin == Mode.CONFIRM or origin == Mode.WHICH_DETAIL:
+            # Go ahead with the details as they are, like a "yes" to the confirmation
+            state['mode'] = Mode.CONFIRM
+            return confirm_state('yes', state)
+        elif origin == Mode.STYLE_CHECK:
+            # Keep the user's own style: the bot only suggested, it doesn't overrule them
+            details['style_confirmed'] = True
+            return f"Bot: No problem, I'll keep {details['dress_code']}.\n" + continue_outfit(state)
+        # A question: use its default and say so (implicit confirmation, Lecture 11).
+        # Set directly, not through fill_details, so a default clothing preference is never saved
+        phrase = outfit.default_phrase(asking, details)
+        details[asking] = outfit.skip_default(asking, details)
+        # The default occasion comes with its dress code ("everyday casual"), unless one was given
+        if asking == 'occasion' and details.get('dress_code') is None:
+            details['dress_code'] = outfit.skip_default('dress_code', details)
+        return f"Bot: No problem, I'll assume {phrase}.\n" + continue_outfit(state)
+    # A valid answer after all: go back to the state it came from with no misses, and let that state handle it
+    found = outfit.find_details(user_input)
+    if origin == Mode.COLLECTING and found:
+        state['mode'] = Mode.COLLECTING
+        state['misses'] = 0
+        return collecting_state(user_input, state)
+    if origin == Mode.CONFIRM and (found or answer in word_lists.no_words):
+        state['mode'] = Mode.CONFIRM
+        state['misses'] = 0
+        return confirm_state(user_input, state)
+    if origin == Mode.WHICH_DETAIL and (found or outfit.find_detail_name(user_input)
+                                        or answer in word_lists.restart_words):
+        state['mode'] = Mode.WHICH_DETAIL
+        state['misses'] = 0
+        return which_detail_state(user_input, state)
+    if origin == Mode.STYLE_CHECK and (found or answer in word_lists.no_words):
+        state['mode'] = Mode.STYLE_CHECK
+        state['misses'] = 0
+        return style_check_state(user_input, state)
+    # Still unclear: stop the task, so the bot never loops forever
+    stop_outfit(state)
+    return "Bot: Sorry, I'm still not sure, so I've stopped planning the outfit. Ask me for an outfit any time to start again."
         
 
 
@@ -435,7 +783,8 @@ def main():
         'suggested_styles':[],
         'outfit': None,
         'swap_slot':None,
-        'swap_options':[]
+        'swap_options':[],
+        'stuck_from': None
         }
     # The bot speaks first: greets a returning user by name, or asks a new user for their name
     print(greeting_handler(""))
@@ -456,9 +805,18 @@ def main():
             print(offer_state(user_input,state))
         elif state['mode'] == Mode.COLLECTING:
             print(collecting_state(user_input,state))
-        else:
-            print("Bot: Uhhhhhh outift questions are coming soon in version 2.0!")
-            state['mode'] = Mode.NORMAL
+        elif state['mode'] == Mode.CONFIRM:
+            print(confirm_state(user_input,state))
+        elif state['mode'] == Mode.STYLE_CHECK:
+            print(style_check_state(user_input,state))
+        elif state['mode'] == Mode.STUCK:
+            print(stuck_state(user_input,state))
+        elif state['mode'] == Mode.WHICH_DETAIL:
+            print(which_detail_state(user_input,state))
+        elif state['mode'] == Mode.HAPPY:
+            print(happy_state(user_input,state))
+        elif state['mode'] == Mode.CHOOSE_SWAP:
+            print(choose_swap_state(user_input,state))
 
 if __name__ == '__main__':
     main()
