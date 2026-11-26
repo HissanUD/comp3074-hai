@@ -7,9 +7,8 @@ Current goal: the final coursework (wardrobe curation bot), due **9 December 202
 Building the outfit transaction as a state machine in `chatbot.py` (decision 34). Commit `befe002`.
 - **Done:** catalogue + fixed outfits CSVs, `database.py` (tables, loaders, name + `get_clothing_preference`), `word_lists.py`, `preprocessing.py`, `outfit.py` (`find_details`, `next_missing`, `questions`), `Mode` enum, `state` dict, `normal_state` (with offer counter), `offer_state`, start-up offer, `continue_outfit`, mode dispatch in `main`, routing fix (outfit beats QA).
 - **Also done (commit `19709a8`):** `save_clothing_preference` (user `name` column is now nullable; old databases created before this still have NOT NULL, so delete `user_data/database.db` once per laptop), `help_words`, `all_options(detail, details)`.
-- **Next (collecting state, rules in decision 34 "Collecting state details"):**
-  4. `collecting_state(user_input, state)` in `chatbot.py` + a `Mode.COLLECTING` branch in `main` (replacing the "coming soon" placeholder). Checks: cancel → help → `fixed_version` answer (store under `'fixed_version'`) → details found (save clothing) → unrelated non-QA intent (answer + repeat question) → not understood (misses: question again → all options → `Mode.STUCK`)
-- **Then:** confirm details, which detail is wrong, stuck, style check states → step 5 (suggest by score, fixed outfits incl. womenswear rows in `fixed_outfits.csv`, swap top 5, save to the saved-outfit tables) → step 6 ("show my outfits") → final testing → performance + usability testing → report → video.
+- **Also done (commit `6e1de09`, 26 Nov):** `question_for` (outfit.py), `run_intent` (chatbot.py), `collecting_state` + `Mode.COLLECTING` dispatch, tested.
+- **Next:** `confirm_state` (and the real confirmation text in `continue_outfit` instead of the placeholder), then which detail is wrong, stuck, style check states → step 5 (suggest by score, fixed outfits incl. womenswear rows in `fixed_outfits.csv`, swap top 5, save to the saved-outfit tables) → step 6 ("show my outfits") → final testing → performance + usability testing → report → video.
 - **Pace:** Hissan works about 1.5–1.75× faster than estimates; about 2.5–3.5 h of code left. Test everything on a scratch copy (never touch the real `user_data/database.db`).
 
 ## Rules for Claude (follow exactly)
