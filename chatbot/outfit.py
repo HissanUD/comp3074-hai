@@ -22,6 +22,16 @@ questions = {
     }
 
 
+# The question text for a detail. Kept separate from continue_outfit, so a reprompt can repeat
+# the question without restarting it (which would reset the miss count)
+def question_for(detail, details):
+    # The dress-code question is built from the occasion's options (template NLG, Lab 3)
+    if detail == 'dress_code':
+        codes = word_lists.occasion_dress_codes[details['occasion']]
+        return f"Bot: Should it be {' or '.join(codes)}?"
+    return questions[detail]
+
+
 # Find every outfit detail in one message, e.g. "an outfit for a cold wedding"
 # -> {'occasion': 'wedding', 'weather': 'cold'} (slot filling, Lecture 13)
 def find_details(user_input):

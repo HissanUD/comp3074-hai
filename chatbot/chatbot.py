@@ -312,40 +312,40 @@ def continue_outfit(state):
     if detail is None:
         state['mode'] = Mode.CONFIRM
         return "Bot: (confirmation coming soon)"
-    elif detail == 'dress_code':
-        state['mode'] = Mode.COLLECTING
-        state['asking'] = detail
-        state['misses'] = 0
-        codes = word_lists.occasion_dress_codes[state['details']['occasion']]
-        options = ' or '.join(codes)
-        return f"Bot: Should it be {options}?"
     else:
         state['mode'] = Mode.COLLECTING
         state['asking'] = detail
         state['misses'] = 0
-        return outfit.questions[detail]
+        return outfit.question_for(detail, state['details'])
+
+
+# Run the handler for a non-outfit intent and return its reply.
+# Kept separate from normal_state, so the outfit task can answer an unrelated request
+# without running the offer counter (which could switch the mode in the middle of the task)
+def run_intent(intent, user_input):
+    if intent == 'greeting':
+        return greeting_handler(user_input)
+    elif intent == 'set_name':
+        return set_name_handler(user_input)
+    elif intent == 'ask_name':
+        return ask_name_handler(user_input)
+    elif intent == 'small_talk':
+        return small_talk_handler(user_input)
+    elif intent == 'help':
+        return help_handler(user_input)
+    # Anything that didn't match an intent well enough is a question for the QA dataset
+    return question_handler(user_input)
 
 
 def normal_state(user_input,state):
     # Similarity-based intent matching picks the intent, then the matching handler replies
     intent = route(user_input)
-    if intent == 'greeting':
-        reply = greeting_handler(user_input)
-    elif intent == 'set_name':
-        reply = set_name_handler(user_input)
-    elif intent == 'ask_name':
-        reply = ask_name_handler(user_input)
-    elif intent == 'small_talk':
-        reply = small_talk_handler(user_input)
-    elif intent == 'help':
-        reply = help_handler(user_input)
-    elif intent == 'outfit':
+    if intent == 'outfit':
         state['details'] = outfit.find_details(user_input)
         return continue_outfit(state)
-    else:
-        reply = question_handler(user_input)
-    if intent != 'outfit':
-        state['offer_count'] += 1
+    reply = run_intent(intent, user_input)
+    # Only non-outfit inputs count towards the next outfit offer (decision 26)
+    state['offer_count'] += 1
     if state['offer_count'] == 3 and not state['outfit_made']:
         reply = reply + "\nBot: " + offer_question 
         state['mode'] = Mode.OFFER
@@ -367,6 +367,51 @@ def offer_state(user_input:str,state):
     state['mode'] = Mode.NORMAL
     state['offer_count'] = 0
     return normal_state(user_input,state)
+
+
+# Collecting state: the bot has asked for one outfit detail (state['asking']) and reads the reply.
+# The checks run in a fixed order (decision 34, "Collecting state details")
+def collecting_state(user_input:str, state):
+    asking = state['asking']
+    details = state['details']
+    # Lowercase and drop spaces and end punctuation, so "Help?" matches "help"
+    answer = user_input.lower().strip(' ?!.')
+    # 1. Cancel: leave the task and go back to normal chat
+    if answer in word_lists.cancel_words:
+        state['mode'] = Mode.NORMAL
+        state['details'] = {}
+        state['asking'] = None
+        state['offer_count'] = 0
+        return "Bot: No problem, I've stopped planning the outfit. What else can I help with?"
+    # 2. Help: list every answer the bot understands for this question, then ask it again (contextual help, Lecture 11)
+    if answer in word_lists.help_words:
+        return f"Bot: You can say {outfit.all_options(asking, details)}.\n" + outfit.question_for(asking, details)
+    found = outfit.find_details(user_input)
+    # 3. Which version of a fixed outfit: stored on its own, so the saved "mix" preference isn't overwritten
+    if asking == 'fixed_version' and found.get('clothing') in ['menswear', 'womenswear']:
+        details['fixed_version'] = found['clothing']
+        return continue_outfit(state)
+    # 4. Any details found: fill them in or overwrite earlier ones ("actually it's freezing"), then the next question
+    if found:
+        for detail in found:
+            details[detail] = found[detail]
+        # The clothing preference is remembered for next time (personalisation, decision 29)
+        if 'clothing' in found:
+            database.save_clothing_preference(found['clothing'])
+        return continue_outfit(state)
+    # 5. An unrelated request ("what's my name?"): answer it, then repeat the question, so the task isn't lost (context tracking).
+    # QA doesn't count: a reply QA would get ("dunno") is treated as not understood instead
+    intent = route(user_input)
+    if intent not in ['question', 'outfit']:
+        return run_intent(intent, user_input) + "\n" + outfit.question_for(asking, details)
+    # 6. Not understood: each miss gives more help (escalating reprompts, Lecture 11), never blaming the user
+    state['misses'] += 1
+    if state['misses'] == 1:
+        return "Bot: Sorry, I didn't catch that.\n" + outfit.question_for(asking, details)
+    elif state['misses'] == 2:
+        return f"Bot: Sorry, I still didn't catch that. You can say {outfit.all_options(asking, details)}."
+    state['mode'] = Mode.STUCK
+    return "Bot: Sorry, I'm still not sure. Shall we skip this question or stop?"
         
 
 
@@ -408,7 +453,9 @@ def main():
         if state['mode'] == Mode.NORMAL:
             print(normal_state(user_input,state))
         elif state['mode'] == Mode.OFFER:
-            print(offer_state(user_input,state))   
+            print(offer_state(user_input,state))
+        elif state['mode'] == Mode.COLLECTING:
+            print(collecting_state(user_input,state))
         else:
             print("Bot: Uhhhhhh outift questions are coming soon in version 2.0!")
             state['mode'] = Mode.NORMAL
