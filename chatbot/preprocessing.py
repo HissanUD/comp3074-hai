@@ -1,3 +1,6 @@
+# The NLP pipeline (tokenise, POS tag, remove stop words, lemmatise) used by the rest of the chatbot:
+# preprocess for the QA search, and preprocess_intent for intent matching and finding outfit details.
+
 # ---------------------------------------------------------------------------
 # Imports
 # ---------------------------------------------------------------------------
@@ -37,6 +40,10 @@ posmap = {
 # ---------------------------------------------------------------------------
 # Preprocessing for QA
 # ---------------------------------------------------------------------------
+
+# Used for the QA search: it takes text, turns it into tokens, tags them with part of speech tags, lowercases them,
+# removes stop words and anything that isn't a word (punctuation, numbers), lemmatises them and returns a token list.
+# Stop words are removed so that common words like "the" and "is" don't dominate the similarity between questions.
 def preprocess(text):
     new_text = text
     tokens = word_tokenize(new_text)
@@ -49,11 +56,16 @@ def preprocess(text):
 # ---------------------------------------------------------------------------
 # Preprocessing for intents and outfit details
 # ---------------------------------------------------------------------------
+
+# Used for intent matching and for finding outfit details: it takes text and preprocesses it just like preprocess, with two differences.
+# It does not remove the stop words, because these small words carry meaning when intent matching
+# ("what is my name" and "what is your name" would look the same without them), and it does not remove punctuation either.
+# It lowercases the text before tagging, so the input gets the same tags and lemmas as the lowercase phrases in intents.csv.
 def preprocess_intent(text):
     new_text = text.lower()
     tokens = word_tokenize(new_text)
     post = nltk.pos_tag(tokens,tagset='universal')
-    tokens_no_sw = [(word.lower(),tag) for word,tag in post]
+    tagged_tokens = [(word.lower(),tag) for word,tag in post]
     tokens_lemmatised = [lemmer.lemmatize(word,posmap[tag]) if tag in posmap.keys()
-                         else lemmer.lemmatize(word) for word,tag in tokens_no_sw ]
+                         else lemmer.lemmatize(word) for word,tag in tagged_tokens ]
     return tokens_lemmatised

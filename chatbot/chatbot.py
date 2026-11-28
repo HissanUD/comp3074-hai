@@ -1,3 +1,12 @@
+# The main logic for the chatbot. It contains:
+# - the settings and parameters used for the similarity scores
+# - the logic for answering user questions from the QA dataset
+# - intent matching and routing, which decides what each input is asking for
+# - the handlers for identity (the user's name), small talk and help
+# - the dialogue state machine: every state of the outfit task (collecting the details, style check,
+#   confirmation, changing a detail, stuck, suggesting, swapping, saving) and the saved-outfit states
+# - the main loop, which sends each input to the current state.
+
 # ---------------------------------------------------------------------------
 # Imports
 # ---------------------------------------------------------------------------
@@ -16,22 +25,35 @@ from enum import Enum
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
+
+# These are the thresholds for the QA search: how high the cosine similarity score of a match must be before the chatbot
+# trusts it. Having 2 thresholds makes it so the bot has 3 confidence levels: if the similarity score is at or above
+# the upper threshold the bot will answer immediately, if it's only at or above the lower threshold the bot will ask the user
+# if that's what they meant before answering, and if it's below the lower threshold the bot will say it doesn't
+# know the answer and ask the user to rephrase.
 upper_search_threshold = 0.75
 lower_search_threshold = 0.5
 
+# The intent threshold is used for intent matching. In the function match_intent, if a phrase scores at or above the
+# intent threshold, the input goes to that intent; below that score, it gets sent to the QA search instead.
+# It's separate from the QA thresholds, as intent scores behave differently from QA scores: the phrases are short,
+# stop words are kept and there is no TF-IDF, so the same number does not mean the same thing.
 intent_threshold = 0.5
 
 # ---------------------------------------------------------------------------
 # Loading the data
 # ---------------------------------------------------------------------------
+# The folder this file is in, so the data files are found wherever the chatbot is run from
 this_path = os.path.dirname(__file__)
 
-
+# Filled from the CSV files below. questions[i] and answers[i] are one QA pair,
+# and intents[i] is the intent that the example phrase phrases[i] belongs to.
 questions = []
 answers = []
 intents = []
 phrases = []
 
+# The outfit offer, stored once because it's used at start-up and again every 3 inputs.
 offer_question = "Would you like to plan an outfit today?"
 with open(f"{this_path}/data/COMP3074-CW1-Dataset.csv",newline='',encoding='UTF-8') as csv_file:
     reader= csv.DictReader(csv_file)
@@ -45,6 +67,8 @@ with open(f"{this_path}/data/intents.csv",newline='',encoding='UTF-8') as csv_fi
         intents.append(row['Intent'])
         phrases.append(row['Phrase'])
 
+# The set_name example phrases ("my name is", "call me"...), used to find where the name starts in the input.
+# Sorted longest first, so "you can call me Sam" matches "you can call me" before "call me".
 name_triggers = [phrase for i, phrase in enumerate(phrases) if intents[i] == 'set_name']
 name_triggers.sort(key=len, reverse=True)
 
@@ -69,15 +93,21 @@ class Mode(Enum):
 # ---------------------------------------------------------------------------
 # Vector spaces
 # ---------------------------------------------------------------------------
+# Bag of words for the QA search: counts the words left after preprocess, then TF-IDF weights them,
+# so rare words count more than common ones; sublinear_tf uses log counts so a repeated word doesn't dominate.
 vectorizer = CountVectorizer(analyzer=preprocessing.preprocess)
 tf_transformer = TfidfTransformer(use_idf=True,sublinear_tf=True)
 
+# A separate bag of words for intent matching, using preprocess_intent so stop words are kept.
+# Plain counts, no TF-IDF: the phrases are short, so almost every word appears once anyway.
 intent_vectorizer = CountVectorizer(analyzer=preprocessing.preprocess_intent)
 
+# One TF-IDF vector per QA question, built once at start-up and compared with each user question.
 questions_matrix_raw = vectorizer.fit_transform(questions)
 questions_matrix = tf_transformer.fit_transform(questions_matrix_raw).toarray()
 number_of_docs = len(questions_matrix)
 
+# One count vector per intent example phrase, compared with each input in search_intents.
 intents_matrix = intent_vectorizer.fit_transform(phrases).toarray()
 number_intents = len(intents_matrix)
 
@@ -85,45 +115,63 @@ number_intents = len(intents_matrix)
 # ---------------------------------------------------------------------------
 # Question answering
 # ---------------------------------------------------------------------------
+
+# Used by search_docs(): turns the user's question into a TF-IDF vector, the same kind of vector each QA question
+# was turned into at start-up, so the two can be compared.
 def process_search(q):
     q_arr = [q]
+    # transform, not fit_transform, so the question keeps the vocabulary and IDF weights learned from the dataset.
     matrix = vectorizer.transform(q_arr)
     tf_matrix = tf_transformer.transform(matrix).toarray()
     return tf_matrix[0]
 
+# Used by route() and question_handler(): compares the user input to all the different questions from the dataset
+# and returns the similarity scores.
 def search_docs(q):
     search = process_search(q)
+    # If none of the question's words are in the dataset's vocabulary, the vector is all zeros and cosine would
+    # divide by zero, so every score is 0 instead (decision 7).
     if not search.any():
         return [0.0]*number_of_docs
     else:
+        # 1 - cosine distance is the cosine similarity; dataset questions with an all-zero vector also score 0.
         similarity_scores = [1-spatial.distance.cosine(search,doc) if doc.any() else 0.0 for doc in questions_matrix]
         return similarity_scores
 
+# Used by route() and question_handler(): sorts the similarity scores (for QA or intents) and returns the top match
+# as an (index, score) pair, so the caller can look up the matching answer or intent by its index.
 def rank_search(similarity_scores):
     ranked = list(enumerate(similarity_scores))
     ranked.sort(key=lambda score: score[1], reverse=True)
     return ranked[0]
 
+# Used by answer_question(): puts the top QA match into one of the 3 confidence levels from its score,
+# 'answer', 'confirm' or 'reject' (three-tiered confidence, Lecture 11).
 def does_result_pass_threshold(result):
     if result[1]>=upper_search_threshold:
         return 'answer'
-    elif result[1]>lower_search_threshold and result[1]<upper_search_threshold:
+    elif result[1]>=lower_search_threshold and result[1]<upper_search_threshold:
         return 'confirm'
     else:
         return 'reject'
 
+# Used by question_handler(): builds the reply for the top QA match, depending on its confidence level.
+# A confident match is answered straight away; a less confident one is checked with the user first; a weak one
+# gets an apology that suggests rephrasing or "help", without blaming the user (error handling, Lecture 11).
 def answer_question(top_doc):
-    answer = ""
-    if(does_result_pass_threshold(top_doc) == 'answer'):
+    level = does_result_pass_threshold(top_doc)
+    if level == 'answer':
         answer = f"Bot: {answers[top_doc[0]]}"
-    elif does_result_pass_threshold(top_doc) == 'confirm':
-        print(f"Bot: Is this what you mean ? '{questions[top_doc[0]]}'")
+    elif level == 'confirm':
+        # Shows the matched dataset question, so the user can see what the bot understood (explicit confirmation).
+        # The reply is read straight away, so it isn't routed as a new input.
+        print(f"Bot: Is this what you mean? '{questions[top_doc[0]]}'")
         confirmation = input("You: ").strip().lower()
         if confirmation in word_lists.yes_words:
             answer = f"Bot: {answers[top_doc[0]]}"
         else:
             answer = "Bot: Sorry about that. Could you try rewording your question?"
-    elif does_result_pass_threshold(top_doc) == 'reject':
+    else:
         answer = "Bot: Sorry, I don't know the answer to that. Try rephrasing it, or type \"help\" to see what I can do."
     return answer
 

@@ -40,6 +40,7 @@ Each entry: the decision, the reason, and the lecture it links to.
 
 ### 8. Three-tiered confidence: answer ≥ 0.75, confirm 0.5–0.75, reject < 0.5
 - **Why:** a single threshold of 0.2 gave too many wrong answers (e.g. J Cole matched "Who was Daniel J Daly?"). A threshold test on 20 questions (12 that should be answered, 8 that aren't in the dataset) showed no clean gap between right and wrong matches. "pizza recipe" scored 0.71 against "what is baklava recipe", higher than a correct match at 0.62, because a rare word like "recipe" gets a high IDF weight.
+- **Changed (28 Nov, decided by me):** the lower threshold check was `>` and the upper `>=`, with no recorded reason. Both are now `>=` for consistency, so a score of exactly 0.5 is confirmed ("Is this what you mean?") instead of rejected. In practice this almost never matters, because cosine scores are rarely exactly 0.5.
 - **Result:** with 0.75 / 0.5, all 10 matches above 0.75 were correct, and every wrong match was either confirmed first or rejected. **The bot never gives a wrong answer without asking first.**
 - **Threshold table (from the test):**
 
@@ -666,3 +667,20 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 | 28 Nov | At my request, wrote `docs/commenting-plan.md` (the order to read and comment the functions in) and added section labels only (headings, no explanations) to the five code files: 60 labels, code checked unchanged. All the other comments are mine to write |
 | 28 Nov | At my request, wrote `docs/comments-guide.md`: a style guide for the comments (with one worked example) and the key points each function's comment should cover, as hints; the comments themselves are mine to write |
 | 28 Nov | Checked the bot against the brief's feature and design sections I pasted in; suggested weather small talk and conversational markers for my approval, then built them (`small_talk_weather` intent and replies, `with_marker`, `acknowledgement`, and the calls in `chatbot.py`); tested on a scratch copy |
+| 28 Nov | Checked my comment on `preprocess` and, at my request, fixed it (kept my wording; added the lowercasing, the removal of non-words, and why stop words are removed) |
+| 28 Nov | Checked my comment on `preprocess_intent` twice and, at my request, fixed it (kept my wording; untangled the second line; added that it's also used for outfit details, the "my name" / "your name" example, and lowercasing before tagging) |
+| 28 Nov | At my request, wrote the summary comment at the top of `preprocessing.py` |
+| 28 Nov | Checked my summary comment at the top of `chatbot.py` and, at my request, completed it (kept my first lines; added routing, the handlers, the dialogue states and the main loop, as a list) |
+| 28 Nov | Checked my settings comment in `chatbot.py` and, at my request, reworded its first sentence only (the rest is mine to write) |
+| 28 Nov | Corrected the accuracy of my threshold sentences in `chatbot.py` at my request, adding nothing new ("above" / "at or below" the lower threshold, and the reply wording) |
+| 28 Nov | After I changed the lower QA threshold check to `>=` (to match the upper one), updated the comment to "at or above" / "below" the lower threshold |
+| 28 Nov | Fixed the formatting of my intent threshold comment at my request (wrapped the long line, split the run-on sentence, spelling, "QA"), keeping my wording |
+| 28 Nov | At my request, reworded lines 29–30 of the QA threshold comment, and wrote the comments for `this_path` and the four data lists in `chatbot.py` |
+| 28 Nov | At my request, wrote the comments for `name_triggers` and `offer_question` in `chatbot.py` |
+| 28 Nov | At my request, added a full stop to the end of every comment that didn't have one (6 comments in `preprocessing.py` and `chatbot.py`; section labels left as they are) |
+| 28 Nov | At my request, wrote the comments for the vectorizers and matrices in `chatbot.py` |
+| 28 Nov | Checked my `process_search` comment and fixed it at my request (the wrong function name, "user's", "QA question", wrapping, full stop), and added an inline comment on `transform` |
+| 28 Nov | Reformatted my `search_docs` comment at my request (wrapping, full stop, "dataset", "questions"), and added two inline comments (the all-zero vector guard, cosine similarity) |
+| 28 Nov | Checked my `rank_search` comment and fixed it at my request (`question_handler`, not `help_handler`; QA or intents; the (index, score) pair; full stop) |
+| 28 Nov | At my request, wrote the comments for `does_result_pass_threshold` and `answer_question` (with one inline comment on the "Is this what you mean?" step) |
+| 28 Nov | At my request, tidied `answer_question`: the confidence level is worked out once (`level`) instead of up to three times, the last case is a plain `else`, and the unneeded `answer = ""` is gone; behaviour unchanged (checked at 0.9, 0.75, 0.6, 0.5, 0.3); also removed the stray space in "Is this what you mean ?" |

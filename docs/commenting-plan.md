@@ -15,16 +15,16 @@ Estimated time: about 2.5–3.5 hours in total.
 
 ## Stage 1: the NLP pipeline and QA (checkpoint code, ~25 min)
 `preprocessing.py`
-- [ ] `my_stop_words`, `lemmer`, `posmap`
-- [ ] `preprocess`: used for QA (stop words removed)
-- [ ] `preprocess_intent`: used for intents and details (stop words kept, lowercased before tagging)
+- [x] `my_stop_words`, `lemmer`, `posmap` (self-explanatory with their section labels, no comment needed)
+- [x] `preprocess`: used for QA (stop words removed)
+- [x] `preprocess_intent`: used for intents and details (stop words kept, lowercased before tagging)
 
 `chatbot.py`, top of the file
-- [ ] the thresholds (`upper_search_threshold`, `lower_search_threshold`, `intent_threshold`), decision 8
-- [ ] loading the QA dataset and `intents.csv`; `name_triggers`
-- [ ] the vectorizers and matrices (`vectorizer`, `tf_transformer`, `intent_vectorizer`, `questions_matrix`, `intents_matrix`), Lecture 4 / Lab 1
-- [ ] `process_search`, `search_docs`, `rank_search`
-- [ ] `does_result_pass_threshold`, `answer_question`: three-tiered confidence, Lecture 11
+- [x] the thresholds (`upper_search_threshold`, `lower_search_threshold`, `intent_threshold`), decision 8
+- [x] loading the QA dataset and `intents.csv` (self-explanatory, no comment needed); `name_triggers`
+- [x] the vectorizers and matrices (`vectorizer`, `tf_transformer`, `intent_vectorizer`, `questions_matrix`, `intents_matrix`), Lecture 4 / Lab 1
+- [x] `process_search`, `search_docs`, `rank_search`
+- [x] `does_result_pass_threshold`, `answer_question`: three-tiered confidence, Lecture 11
 
 ## Stage 2: intent routing and the simple handlers (~25 min)
 `chatbot.py`
