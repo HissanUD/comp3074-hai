@@ -3,7 +3,7 @@
 Labs and coursework for this module. Lecturers: Dr Jeremie Clos, Prof. Joel Fischer, Dr Damian Eke.
 Current goal: the final coursework (wardrobe curation bot), due **9 December 2026**. The checkpoint (16 Nov) is past. Design decisions so far are in `docs/design-decisions.md` (decisions 23 onwards are the wardrobe transaction). Approach: build the most important functionality first, add extras only if time allows.
 
-## Where we are (updated 26 Nov 2026)
+## Where we are (updated 28 Nov 2026)
 Building the outfit transaction as a state machine in `chatbot.py` (decision 34). Commit `befe002`.
 - **Done:** catalogue + fixed outfits CSVs, `database.py` (tables, loaders, name + `get_clothing_preference`), `word_lists.py`, `preprocessing.py`, `outfit.py` (`find_details`, `next_missing`, `questions`), `Mode` enum, `state` dict, `normal_state` (with offer counter), `offer_state`, start-up offer, `continue_outfit`, mode dispatch in `main`, routing fix (outfit beats QA).
 - **Also done (commit `19709a8`):** `save_clothing_preference` (user `name` column is now nullable; old databases created before this still have NOT NULL, so delete `user_data/database.db` once per laptop), `help_words`, `all_options(detail, details)`.
@@ -12,8 +12,9 @@ Building the outfit transaction as a state machine in `chatbot.py` (decision 34)
 - **Fixed (26 Nov):** offer replies like "yes for a gym session" now start the task; help lists "Plan an outfit" first.
 - **Also done (28 Nov, committed):** step 6: show saved outfits (5 at a time / all, filter by occasion or item), delete with confirmation; details in decision 32 "Step 6". Miss count now carries on after a different detail (matches decision 31). Claude's own smaller build choices from 25–28 Nov are logged in decision 34.
 - **Also done (28 Nov, committed):** reliability tests (routing, scripted conversations, a stress test; crash and routing fixes), rain tip removed again, all code comments removed (to be rewritten by hand), small talk extended (thanks, who are you, mood with negation, bye, compliments; random replies) because it was the weakest feature, known limitations listed (decision 35), structure kept as it is.
+- **Also done (commit `b4bb598`, 28 Nov):** checked against the brief's feature and design sections; added weather small talk and conversational markers ("First,", "Got it, …", "Last question:"); section labels (headings only) in the code; `docs/commenting-plan.md` (order to comment the functions in) and `docs/comments-guide.md` (style guide + key points per function).
 - **Functionality is complete.** Next (plan for the week): book usability participants → write the comments by hand → clean-copy zip test → performance evaluation (routing vs `DummyClassifier`, QA MRR) → usability study (CUQ) → report → video.
-- **Pace:** Hissan works about 1.5–1.75× faster than estimates; about 2.5–3.5 h of code left. Test everything on a scratch copy (never touch the real `user_data/database.db`).
+- **Pace:** Hissan works about 1.5–1.75× faster than estimates; about 18–25 h of work left in total (comments, evaluation, usability study, report, video), aiming to finish in a week. Test everything on a scratch copy (never touch the real `user_data/database.db`).
 
 ## Rules for Claude (follow exactly)
 - `debug_test.py` is the only test file; blank it when its bug is fixed. Never create other test files.
