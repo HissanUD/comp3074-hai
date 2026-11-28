@@ -122,8 +122,6 @@ def load_fixed_outfits():
     os.makedirs(f'{this_path}/user_data', exist_ok=True)
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
     cursor = connection.cursor()
-    # The table is rebuilt from the CSV on every start, so it's dropped and created again:
-    # a database made before the clothing column was added gets the new column too
     cursor.execute(
             '''DROP TABLE IF EXISTS FIXED_OUTFITS
             '''
@@ -157,8 +155,6 @@ def get_user_name():
         )
     row = cursor.fetchone()
     connection.close()
-    # No row yet means a new user, so there's no name to return.
-    # If the row was made by save_clothing_preference first, its name is NULL, which comes back as None
     if row:
         return row[0]
     else:
@@ -174,7 +170,6 @@ def save_user_name(name):
             '''
         )
     row = cursor.fetchone()
-    # No row yet: add the user's row. Otherwise only change the name, so the clothing preference in the same row is kept
     if row is None:
         cursor.execute(
                 '''INSERT INTO USER (ID, NAME) VALUES (1, ?)
@@ -200,7 +195,6 @@ def get_clothing_preference():
         )
     row = cursor.fetchone()
     connection.close()
-    # No row yet means a new user, so there's no preference to return
     if row:
         return row[0]
     else:
@@ -216,8 +210,6 @@ def save_clothing_preference(preference):
             '''
         )
     row = cursor.fetchone()
-    # No row yet: add the user's row with only the preference (the name stays NULL until it's given).
-    # Otherwise only change the preference, so the name in the same row is kept
     if row is None:
         cursor.execute(
                 '''INSERT INTO USER (ID, CLOTHING_PREFERENCE) VALUES (1, ?)
@@ -234,14 +226,10 @@ def save_clothing_preference(preference):
     connection.close()
 
 
-# Every catalogue item as a dict, with its dress codes and weathers as lists, e.g.
-# {'name': 'grey hoodie', 'type': 'hoodie', 'colour': 'grey', 'clothing': 'unisex',
-#  'dress_codes': ['casual', ...], 'weathers': ['mild', ...]}
 def get_catalogue():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
     cursor = connection.cursor()
-    # The link tables hold several rows per item, so they're grouped into one list per item id
     dress_codes = defaultdict(list)
     cursor.execute(
             '''SELECT ITEM_ID, DRESS_CODE FROM ITEM_DRESS_CODE
@@ -268,7 +256,6 @@ def get_catalogue():
     return items
 
 
-# The fixed outfit for an occasion in one version (menswear or womenswear), as (slot, item) pairs
 def get_fixed_outfit(occasion, clothing):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -283,8 +270,6 @@ def get_fixed_outfit(occasion, clothing):
     return rows
 
 
-# The profile score of each item type (likes raise it, dislikes lower it). Types with no row score 0,
-# so for a new user every item scores the same
 def get_profile_scores():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -300,8 +285,6 @@ def get_profile_scores():
     return scores
 
 
-# Save a finished outfit: one row in saved_outfits, then one row per item in saved_outfit_items (decision 33).
-# outfit is a dict of slot -> item name
 def save_outfit(occasion, weather, outfit):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -311,7 +294,6 @@ def save_outfit(occasion, weather, outfit):
             ''',
             (occasion, weather)
         )
-    # The new outfit has the highest id, so its items are linked to that id
     cursor.execute(
             '''SELECT MAX(ID) FROM SAVED_OUTFITS
             '''
@@ -327,13 +309,10 @@ def save_outfit(occasion, weather, outfit):
     connection.close()
 
 
-# Every saved outfit, newest first, as a dict:
-# {'id': 3, 'occasion': 'work', 'weather': 'cold', 'items': {'top': 'white dress shirt', ...}}
 def get_saved_outfits():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
     cursor = connection.cursor()
-    # The items are grouped by outfit id first (same pattern as the link tables in get_catalogue)
     items = defaultdict(dict)
     cursor.execute(
             '''SELECT OUTFIT_ID, SLOT, ITEM FROM SAVED_OUTFIT_ITEMS
@@ -352,7 +331,6 @@ def get_saved_outfits():
     return outfits
 
 
-# Delete one saved outfit: its items first, then the outfit row, so no items are left without an outfit
 def delete_outfit(outfit_id):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')

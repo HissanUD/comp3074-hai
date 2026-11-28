@@ -25,9 +25,8 @@ These are the ideas you've decided on or floated for the final coursework, colle
 - **Video:** up to 5 minutes ±10%, narrated, showing the system **in use** (not code or slides), covering every feature and every design principle.
 - **Marking criteria:** report (architecture description, design principles description, evaluation, discussion, writing quality); system (core architecture: runs without errors, data files and paths, **comments**, robust features; design principles: coverage, quality, robustness); video (time and clarity, features, design principles).
 - **Submit:** project as a zip, report as a PDF, video in a common format.
-- **AI policy:** allowed for code completion, bug finding, and understanding topics. **Not allowed** to write the code (even if reshaped later) or the report (even if rephrased later). Cite inspiration and reference code you use in comments.
+- **AI policy:** see the brief itself. (Corrected 28 Nov: the earlier wording here, "not allowed to write the code", came from another coursework's plan and was never in this brief.) Cite inspiration and reference code you use in comments, and keep the AI use log for the report's AI statement.
 - **Allowed libraries:** the Python standard library, numpy, scipy, scikit-learn and nltk (not `nltk.chat`).
-- **AI rule:** AI must not write your code or report (confirmed in the brief). It can explain, plan and help debug. Keep a log for the report's AI statement.
 - **Your rule:** only use tools that appear in the course materials.
 
 ---
