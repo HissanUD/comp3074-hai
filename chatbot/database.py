@@ -325,3 +325,47 @@ def save_outfit(occasion, weather, outfit):
             )
     connection.commit()
     connection.close()
+
+
+# Every saved outfit, newest first, as a dict:
+# {'id': 3, 'occasion': 'work', 'weather': 'cold', 'items': {'top': 'white dress shirt', ...}}
+def get_saved_outfits():
+    create_tables()
+    connection = sqlite3.connect(f'{this_path}/user_data/database.db')
+    cursor = connection.cursor()
+    # The items are grouped by outfit id first (same pattern as the link tables in get_catalogue)
+    items = defaultdict(dict)
+    cursor.execute(
+            '''SELECT OUTFIT_ID, SLOT, ITEM FROM SAVED_OUTFIT_ITEMS
+            '''
+        )
+    for outfit_id, slot, item in cursor.fetchall():
+        items[outfit_id][slot] = item
+    cursor.execute(
+            '''SELECT ID, OCCASION, WEATHER_LEVEL FROM SAVED_OUTFITS ORDER BY ID DESC
+            '''
+        )
+    outfits = []
+    for outfit_id, occasion, weather in cursor.fetchall():
+        outfits.append({'id': outfit_id, 'occasion': occasion, 'weather': weather, 'items': items[outfit_id]})
+    connection.close()
+    return outfits
+
+
+# Delete one saved outfit: its items first, then the outfit row, so no items are left without an outfit
+def delete_outfit(outfit_id):
+    create_tables()
+    connection = sqlite3.connect(f'{this_path}/user_data/database.db')
+    cursor = connection.cursor()
+    cursor.execute(
+            '''DELETE FROM SAVED_OUTFIT_ITEMS WHERE OUTFIT_ID = ?
+            ''',
+            (outfit_id,)
+        )
+    cursor.execute(
+            '''DELETE FROM SAVED_OUTFITS WHERE ID = ?
+            ''',
+            (outfit_id,)
+        )
+    connection.commit()
+    connection.close()

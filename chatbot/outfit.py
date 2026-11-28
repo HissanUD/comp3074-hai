@@ -409,6 +409,91 @@ def swap_list(slot, current, options):
     return '\n'.join(lines)
 
 
+# ---------------------------------------------------------------------------
+# Saved outfits (step 6): showing, filtering and deleting
+# ---------------------------------------------------------------------------
+
+# Join a list as "a, b and c" (aggregation, Lab 3)
+def join_and(words):
+    if len(words) == 1:
+        return words[0]
+    return ', '.join(words[:-1]) + ' and ' + words[-1]
+
+
+# One saved outfit described in a phrase, e.g. "for work in cold weather: white dress shirt, black wool coat
+# and black smart shoes" (aggregation, Lab 3). Fixed outfits were saved with weather "any", which is left out
+def saved_description(saved):
+    text = f"for {occasion_phrases[saved['occasion']]}"
+    if saved['weather'] != 'any':
+        text = text + f" in {saved['weather']} weather"
+    items = [saved['items'][slot] for slot in slot_order if slot in saved['items']]
+    return text + ": " + join_and(items)
+
+
+# A numbered line in the saved-outfits list: "  1. For work in cold weather: ..."
+def saved_line(number, saved):
+    return f"  {number}. {saved_description(saved).capitalize()}."
+
+
+# Find an item filter in a request ("my outfits with jeans", "the navy blazer"): a catalogue item name or type.
+# Returns ('name', 'navy blazer'), ('type', 'jeans') or None. Longest first, so "navy blazer" beats "blazer"
+def find_item_filter(user_input, catalogue):
+    text = ' ' + user_input.lower().strip(' ?!.') + ' '
+    filters = []
+    for item in catalogue:
+        filters.append(('name', item['name']))
+        filters.append(('type', item['type']))
+    filters.sort(key=lambda pair: len(pair[1]), reverse=True)
+    for kind, value in filters:
+        if ' ' + value + ' ' in text:
+            return (kind, value)
+    return None
+
+
+# The saved outfits that match the filters, each with its number. Numbers come from the full list
+# (1 = newest), so they stay the same in every view and deleting by number is never ambiguous
+def filter_outfits(saved_outfits, occasion, item_filter, catalogue):
+    types = {}
+    for item in catalogue:
+        types[item['name']] = item['type']
+    matches = []
+    for number, saved in enumerate(saved_outfits, start=1):
+        if occasion is not None and saved['occasion'] != occasion:
+            continue
+        if item_filter is not None:
+            kind, value = item_filter
+            names = list(saved['items'].values())
+            if kind == 'name' and value not in names:
+                continue
+            if kind == 'type' and value not in [types.get(name) for name in names]:
+                continue
+        matches.append((number, saved))
+    return matches
+
+
+# How a filter is said in a sentence ("work", "navy blazer", "work navy blazer"), or '' with no filter
+def filter_label(occasion, item_filter):
+    words = []
+    if occasion is not None:
+        words.append(occasion)
+    if item_filter is not None:
+        words.append(item_filter[1])
+    return ' '.join(words)
+
+
+# Find an outfit number in a reply ("2", "outfit 7", "the second one"), if it's one of the numbers allowed
+def find_number(user_input, allowed):
+    for word in user_input.lower().strip(' ?!.').split():
+        number = word_lists.number_words.get(word)
+        if number is None:
+            for candidate in allowed:
+                if word == str(candidate):
+                    number = candidate
+        if number in allowed:
+            return number
+    return None
+
+
 # The option the user picked, by number ("2", "the second one") or by name ("the black heels"), or None
 def pick_option(user_input, options):
     answer = user_input.lower().strip(' ?!.')

@@ -10,7 +10,8 @@ Building the outfit transaction as a state machine in `chatbot.py` (decision 34)
 - **Also done (commit `6e1de09`, 26 Nov):** `question_for` (outfit.py), `run_intent` (chatbot.py), `collecting_state` + `Mode.COLLECTING` dispatch, tested.
 - **Also done (commit `7277f4c`, 26 Nov):** the other outfit states (confirm details, style check, stuck, which detail is wrong, happy with outfit, choose swap) and step 5 (suggesting by score with random ties, fixed outfits in both versions with womenswear rows, swapping, saving). Details and test results are in decisions 32 and 34.
 - **Fixed (26 Nov):** offer replies like "yes for a gym session" now start the task; help lists "Plan an outfit" first.
-- **Next:** step 6 ("show my outfits") → final testing → performance + usability testing → report → video.
+- **Also done (28 Nov, committed):** step 6: show saved outfits (5 at a time / all, filter by occasion or item), delete with confirmation; details in decision 32 "Step 6". Miss count now carries on after a different detail (matches decision 31). Claude's own smaller build choices from 25–28 Nov are logged in decision 34.
+- **Next:** final testing → performance + usability testing → report → video.
 - **Pace:** Hissan works about 1.5–1.75× faster than estimates; about 2.5–3.5 h of code left. Test everything on a scratch copy (never touch the real `user_data/database.db`).
 
 ## Rules for Claude (follow exactly)

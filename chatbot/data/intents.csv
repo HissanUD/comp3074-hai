@@ -59,3 +59,25 @@ outfit,help me choose clothes
 outfit,can you choose my clothes
 outfit,choose an outfit for me
 outfit,help me choose what to wear
+outfit,show me an outfit
+show_outfits,show my outfits
+show_outfits,show my saved outfits
+show_outfits,show me my outfits
+show_outfits,what outfits have i saved
+show_outfits,my saved outfits
+show_outfits,list my outfits
+show_outfits,view my outfits
+show_outfits,see my saved outfits
+show_outfits,what have i saved
+show_outfits,show all my outfits
+show_outfits,show all
+delete_outfit,delete an outfit
+delete_outfit,delete my outfit
+delete_outfit,delete a saved outfit
+delete_outfit,remove an outfit
+delete_outfit,remove a saved outfit
+delete_outfit,get rid of an outfit
+delete_outfit,forget an outfit
+delete_outfit,i want to delete an outfit
+delete_outfit,remove my outfit
+delete_outfit,remove my saved outfit

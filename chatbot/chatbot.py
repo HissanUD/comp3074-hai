@@ -78,6 +78,8 @@ class Mode(Enum):
     WHICH_DETAIL = 'which detail is wrong'
     HAPPY = 'happy with outfit'
     CHOOSE_SWAP = 'choose swap'
+    CHOOSE_DELETE = 'choose delete'
+    CONFIRM_DELETE = 'confirm delete'
 
 
 # ---------------------------------------------------------------------------
@@ -205,8 +207,9 @@ def route(user_input):
     top_search = rank_search(qa_sim_scores)
     if top_search[1] >= top_intent[1]:
         return 'question'
-    elif count_unknown_words(user_input) >= 2 and intent != 'set_name' and intent != 'outfit':
-        # Names are always unknown words, so set_name is exempt
+    elif count_unknown_words(user_input) >= 2 and intent not in ['set_name', 'outfit', 'show_outfits', 'delete_outfit']:
+        # Names are always unknown words, so set_name is exempt; so are the saved-outfit intents,
+        # because their filters ("the navy blazer", "wedding") are words the intent phrases don't contain
         return 'question'
     else:
         return intent
@@ -291,6 +294,8 @@ def help_handler(user_input:str):
     # Discoverability: each ability comes with an example the user can copy
     return (f"Bot: {opening}\n"
             "  - Plan an outfit, e.g. \"I need an outfit for work\"\n"
+            "  - See your saved outfits, e.g. \"show my outfits\"\n"
+            "  - Delete a saved outfit, e.g. \"delete an outfit\"\n"
             "  - Answer questions, e.g. \"What are stocks and bonds?\"\n"
             "  - Remember your name, e.g. \"call me Sam\"\n"
             "  - Tell you your name, e.g. \"What is my name?\"\n"
@@ -354,6 +359,12 @@ def normal_state(user_input,state):
     if intent == 'outfit':
         state['details'] = outfit.find_details(user_input)
         return continue_outfit(state)
+    # The saved-outfit intents can change the mode (to the offer, or to choosing which outfit to delete),
+    # so they return straight away, without the offer counter
+    if intent == 'show_outfits':
+        return show_outfits_handler(user_input, state)
+    if intent == 'delete_outfit':
+        return delete_outfit_handler(user_input, state)
     reply = run_intent(intent, user_input)
     # Only non-outfit inputs count towards the next outfit offer (decision 26)
     state['offer_count'] += 1
@@ -364,8 +375,12 @@ def normal_state(user_input,state):
 
 def offer_state(user_input:str,state):
     answer = user_input.lower().strip()
+    # Details already known from what led to the offer ("no work outfits yet, plan one?" -> work).
+    # Used once, so a later offer starts empty
+    known = state['offer_details']
+    state['offer_details'] = {}
     if answer in word_lists.yes_words:
-        state['details'] = {}
+        state['details'] = known
         return continue_outfit(state)
     # The first word on its own, so longer replies like "yes, for a wedding" or "no, I'm fine" are understood
     first_word = answer.split()[0].strip(',.!') if answer else ''
@@ -378,7 +393,8 @@ def offer_state(user_input:str,state):
     # ("yes I'd love that"): start the task. Checked before route, which can send these to QA or set_name
     found = outfit.find_details(user_input)
     if found or first_word in word_lists.yes_words:
-        state['details'] = found
+        # New details in the reply ("yes, a wedding") replace the known ones
+        state['details'] = found if found else known
         return continue_outfit(state)
     intent = route(user_input)
     if intent == 'outfit':
@@ -451,6 +467,17 @@ def collecting_state(user_input:str, state):
     # 2. Help: list every answer the bot understands for this question, then ask it again (contextual help, Lecture 11)
     if answer in word_lists.help_words:
         return f"Bot: You can say {outfit.all_options(asking, details)}.\n" + outfit.question_for(asking, details)
+    # Saved-outfit requests mention outfits ("show my work outfits"), so they're checked before the details,
+    # which would otherwise read "work" as the answer. Showing works mid-task (without the "plan one?" offer);
+    # deleting waits until the task is done. Only inputs with "outfit" are routed here, so short answers
+    # like "work" are still read as details first (decision 31)
+    if answer.find('outfit') != -1:
+        saved_intent = route(user_input)
+        if saved_intent == 'show_outfits':
+            return show_outfits_handler(user_input, state, in_task=True) + "\n" + outfit.question_for(asking, details)
+        if saved_intent == 'delete_outfit':
+            return ("Bot: You can delete a saved outfit once we've finished this one.\n"
+                    + outfit.question_for(asking, details))
     found = outfit.find_details(user_input)
     # 3. Which version of a fixed outfit: stored on its own, so the saved "mix" preference isn't overwritten
     if asking == 'fixed_version' and found.get('clothing') in ['menswear', 'womenswear']:
@@ -459,7 +486,14 @@ def collecting_state(user_input:str, state):
     # 4. Any details found: fill them in or overwrite earlier ones ("actually it's freezing"), then the next question
     if found:
         fill_details(found, state)
-        return continue_outfit(state)
+        misses = state['misses']
+        reply = continue_outfit(state)
+        # A different detail instead of the one asked isn't a miss, but it doesn't answer the question either,
+        # so if the same question is asked again its miss count carries on (decision 31: the count belongs to
+        # the question, and is reset only when it's answered). continue_outfit resets it, so it's put back here
+        if state['mode'] == Mode.COLLECTING and state['asking'] == asking:
+            state['misses'] = misses
+        return reply
     # 5. An unrelated request ("what's my name?"): answer it, then repeat the question, so the task isn't lost (context tracking).
     # QA doesn't count: a reply QA would get ("dunno") is treated as not understood instead
     intent = route(user_input)
@@ -705,6 +739,133 @@ def choose_swap_state(user_input:str, state):
     return f"Bot: Sorry, I'm still not sure, so I'll keep the {current}.\n" + outfit.happy_question
 
 
+# ---------------------------------------------------------------------------
+# Saved outfits (step 6): show, filter and delete
+# ---------------------------------------------------------------------------
+
+# The saved outfits that match the request's filters (occasion and/or item), each with its number,
+# and how the filter is said ("work", "navy blazer", or '' with no filter)
+def matching_outfits(user_input):
+    catalogue = database.get_catalogue()
+    occasion = outfit.find_details(user_input).get('occasion')
+    item_filter = outfit.find_item_filter(user_input, catalogue)
+    matches = outfit.filter_outfits(database.get_saved_outfits(), occasion, item_filter, catalogue)
+    return matches, occasion, outfit.filter_label(occasion, item_filter)
+
+
+# Nothing saved (or nothing matching the filter): say so and offer to plan one. The offer state handles the reply,
+# and a plain yes starts an outfit for the filtered occasion (context tracking, Lecture 13)
+def nothing_saved(state, occasion, label):
+    text = f"Sorry, you haven't saved any {label} outfits yet." if label else "You haven't saved any outfits yet."
+    state['mode'] = Mode.OFFER
+    state['offer_details'] = {'occasion': occasion} if occasion else {}
+    return f"Bot: {text} Would you like to plan one?"
+
+
+# The numbered list: the 5 newest matches, or all of them if the request says "all".
+# Returns the text and the (number, outfit) pairs shown
+def outfit_list(user_input, matches, label):
+    show_all = 'all' in user_input.lower().strip(' ?!.').split()
+    shown = matches if show_all else matches[:5]
+    kind = f"{label} outfits" if label else "outfits"
+    if len(shown) < len(matches):
+        lines = [f"Bot: Here are your {len(shown)} most recent {kind}:"]
+    else:
+        lines = [f"Bot: Here are your saved {kind}:"]
+    for number, saved in shown:
+        lines.append(outfit.saved_line(number, saved))
+    if len(shown) < len(matches):
+        all_request = f"show all my {label} outfits" if label else "show all"
+        lines.append(f"Bot: You have {len(matches)} saved {kind}. Say \"{all_request}\" to see them all.")
+    return '\n'.join(lines), shown
+
+
+# show_outfits: list the saved outfits, newest first, filtered by occasion or item (decision 32, 28 Nov)
+def show_outfits_handler(user_input:str, state, in_task=False):
+    matches, occasion, label = matching_outfits(user_input)
+    if not matches:
+        # In the middle of a task the offer would make no sense, so it only says what's missing
+        if in_task:
+            return f"Bot: Sorry, you haven't saved any {label} outfits yet." if label else "Bot: You haven't saved any outfits yet."
+        return nothing_saved(state, occasion, label)
+    text, shown = outfit_list(user_input, matches, label)
+    return text
+
+
+# Ask to confirm a delete, naming the outfit in full, because it can't be undone (explicit confirmation, Lecture 11)
+def ask_delete(state, number, saved):
+    state['mode'] = Mode.CONFIRM_DELETE
+    state['delete_target'] = (number, saved)
+    state['misses'] = 0
+    return f"Bot: Delete outfit {number} ({outfit.saved_description(saved)})? This can't be undone."
+
+
+# delete_outfit: "delete outfit 2" goes straight to the confirmation; otherwise the (filtered) list is shown
+# and the user picks one. With only one match there's nothing to choose, so it's confirmed straight away
+def delete_outfit_handler(user_input:str, state):
+    saved_outfits = database.get_saved_outfits()
+    if not saved_outfits:
+        return "Bot: You haven't saved any outfits yet."
+    number = outfit.find_number(user_input, list(range(1, len(saved_outfits) + 1)))
+    if number is not None:
+        return ask_delete(state, number, saved_outfits[number - 1])
+    matches, occasion, label = matching_outfits(user_input)
+    if not matches:
+        return nothing_saved(state, occasion, label)
+    if len(matches) == 1:
+        return ask_delete(state, matches[0][0], matches[0][1])
+    text, shown = outfit_list(user_input, matches, label)
+    state['mode'] = Mode.CHOOSE_DELETE
+    state['listed'] = shown
+    state['misses'] = 0
+    return text + "\nBot: Which one should I delete? Say its number, or none to keep them all."
+
+
+# Leave the delete without deleting anything
+def keep_outfits(state, text):
+    state['mode'] = Mode.NORMAL
+    state['listed'] = []
+    state['delete_target'] = None
+    return text
+
+
+# Choose delete state: the bot listed the outfits and asked which one to delete
+def choose_delete_state(user_input:str, state):
+    answer = user_input.lower().strip(' ?!.')
+    numbers = [number for number, saved in state['listed']]
+    if answer in word_lists.cancel_words or answer in word_lists.keep_words or answer in word_lists.no_words:
+        return keep_outfits(state, "Bot: No problem, I haven't deleted anything.")
+    if answer in word_lists.help_words:
+        return (f"Bot: Say the number of the outfit to delete, e.g. {numbers[0]}, or none to keep them all.")
+    number = outfit.find_number(user_input, numbers)
+    if number is not None:
+        for listed_number, saved in state['listed']:
+            if listed_number == number:
+                return ask_delete(state, number, saved)
+    # Not understood: reprompt with the numbers; the 3rd miss keeps everything (escalating reprompts, Lecture 11)
+    state['misses'] += 1
+    if state['misses'] < 3:
+        return f"Bot: Sorry, I didn't catch that. Which one should I delete: {outfit.join_or([str(n) for n in numbers])}? Or say none."
+    return keep_outfits(state, "Bot: Sorry, I'm still not sure, so I haven't deleted anything.")
+
+
+# Confirm delete state: the bot asked "Delete outfit 2 (...)? This can't be undone."
+def confirm_delete_state(user_input:str, state):
+    answer = user_input.lower().strip(' ?!.')
+    number, saved = state['delete_target']
+    if answer in word_lists.cancel_words or answer in word_lists.no_words:
+        return keep_outfits(state, "Bot: No problem, I've kept it.")
+    if answer in word_lists.help_words:
+        return "Bot: Say yes to delete it, or no to keep it."
+    if answer in word_lists.yes_words:
+        database.delete_outfit(saved['id'])
+        return keep_outfits(state, f"Bot: Done, I've deleted outfit {number}.")
+    state['misses'] += 1
+    if state['misses'] < 3:
+        return f"Bot: Sorry, should I delete outfit {number}? Please answer yes or no."
+    return keep_outfits(state, "Bot: Sorry, I'm still not sure, so I've kept it.")
+
+
 # Stuck state: after 3 misses the bot asked "Shall we skip this, or stop?" (decision 34).
 # What skip and a valid answer mean depends on where it got stuck (state['stuck_from'])
 def stuck_state(user_input:str, state):
@@ -784,7 +945,10 @@ def main():
         'outfit': None,
         'swap_slot':None,
         'swap_options':[],
-        'stuck_from': None
+        'stuck_from': None,
+        'offer_details': {},
+        'listed': [],
+        'delete_target': None
         }
     # The bot speaks first: greets a returning user by name, or asks a new user for their name
     print(greeting_handler(""))
@@ -817,6 +981,10 @@ def main():
             print(happy_state(user_input,state))
         elif state['mode'] == Mode.CHOOSE_SWAP:
             print(choose_swap_state(user_input,state))
+        elif state['mode'] == Mode.CHOOSE_DELETE:
+            print(choose_delete_state(user_input,state))
+        elif state['mode'] == Mode.CONFIRM_DELETE:
+            print(confirm_delete_state(user_input,state))
 
 if __name__ == '__main__':
     main()
