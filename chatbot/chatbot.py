@@ -1,4 +1,6 @@
-
+# ---------------------------------------------------------------------------
+# Imports
+# ---------------------------------------------------------------------------
 import csv
 import random
 from sklearn.feature_extraction.text import CountVectorizer,TfidfTransformer
@@ -11,11 +13,17 @@ import outfit
 from enum import Enum
 
 
+# ---------------------------------------------------------------------------
+# Settings
+# ---------------------------------------------------------------------------
 upper_search_threshold = 0.75
 lower_search_threshold = 0.5
 
 intent_threshold = 0.5
 
+# ---------------------------------------------------------------------------
+# Loading the data
+# ---------------------------------------------------------------------------
 this_path = os.path.dirname(__file__)
 
 
@@ -41,6 +49,9 @@ name_triggers = [phrase for i, phrase in enumerate(phrases) if intents[i] == 'se
 name_triggers.sort(key=len, reverse=True)
 
 
+# ---------------------------------------------------------------------------
+# Dialogue state names
+# ---------------------------------------------------------------------------
 class Mode(Enum):
     NORMAL = 'normal'
     OFFER = 'offer'
@@ -55,6 +66,9 @@ class Mode(Enum):
     CONFIRM_DELETE = 'confirm delete'
 
 
+# ---------------------------------------------------------------------------
+# Vector spaces
+# ---------------------------------------------------------------------------
 vectorizer = CountVectorizer(analyzer=preprocessing.preprocess)
 tf_transformer = TfidfTransformer(use_idf=True,sublinear_tf=True)
 
@@ -68,6 +82,9 @@ intents_matrix = intent_vectorizer.fit_transform(phrases).toarray()
 number_intents = len(intents_matrix)
 
 
+# ---------------------------------------------------------------------------
+# Question answering
+# ---------------------------------------------------------------------------
 def process_search(q):
     q_arr = [q]
     matrix = vectorizer.transform(q_arr)
@@ -111,6 +128,9 @@ def answer_question(top_doc):
     return answer
 
 
+# ---------------------------------------------------------------------------
+# Intent matching and routing
+# ---------------------------------------------------------------------------
 def process_intent(q):
     q_arr = [q]
     matrix = intent_vectorizer.transform(q_arr).toarray()
@@ -166,6 +186,9 @@ def route(user_input):
         return intent
 
 
+# ---------------------------------------------------------------------------
+# Handlers: identity
+# ---------------------------------------------------------------------------
 def set_name_handler(user_input:str):
     name = ""
     for trigger in name_triggers:
@@ -204,6 +227,9 @@ def greeting_handler(user_input:str):
         return f"Bot: Hello again, {name}!"
     return ask_for_name("Bot: Hello! What's your name?")
 
+# ---------------------------------------------------------------------------
+# Handlers: small talk
+# ---------------------------------------------------------------------------
 def find_mood(user_input:str):
     tokens = preprocessing.word_tokenize(user_input.lower())
     for position, token in enumerate(tokens):
@@ -222,6 +248,9 @@ def small_talk_handler(intent:str, user_input:str):
     reply = random.choice(word_lists.small_talk_replies[topic])
     return reply.format(name=name_part)
 
+# ---------------------------------------------------------------------------
+# Handlers: help and questions
+# ---------------------------------------------------------------------------
 def help_handler(user_input:str):
     name = database.get_user_name()
     opening = f"Here's what I can do, {name}:" if name else "Here's what I can do:"
@@ -240,7 +269,11 @@ def question_handler(user_input:str):
     return answer_question(top_doc)
 
 
+# ---------------------------------------------------------------------------
+# Outfit task: moving to the next step
+# ---------------------------------------------------------------------------
 def continue_outfit(state):
+    first = not state['details']
     better = outfit.better_styles(state['details'])
     if better:
         state['mode'] = Mode.STYLE_CHECK
@@ -258,9 +291,17 @@ def continue_outfit(state):
         state['mode'] = Mode.COLLECTING
         state['asking'] = detail
         state['misses'] = 0
-        return outfit.question_for(detail, state['details'])
+        question = outfit.question_for(detail, state['details'])
+        if detail in ['weather', 'fixed_version']:
+            question = outfit.with_marker(question, 'Last question:')
+        elif first:
+            question = outfit.with_marker(question, 'First,')
+        return question
 
 
+# ---------------------------------------------------------------------------
+# Running an intent
+# ---------------------------------------------------------------------------
 def run_intent(intent, user_input):
     if intent == 'greeting':
         return greeting_handler(user_input)
@@ -275,11 +316,16 @@ def run_intent(intent, user_input):
     return question_handler(user_input)
 
 
+# ---------------------------------------------------------------------------
+# Dialogue states: normal and offer
+# ---------------------------------------------------------------------------
 def normal_state(user_input,state):
     intent = route(user_input)
     if intent == 'outfit':
-        state['details'] = outfit.find_details(user_input)
-        return continue_outfit(state)
+        found = outfit.find_details(user_input)
+        state['details'] = found
+        reply = continue_outfit(state)
+        return outfit.acknowledgement(found) + "\n" + reply if found else reply
     if intent == 'show_outfits':
         return show_outfits_handler(user_input, state)
     if intent == 'delete_outfit':
@@ -306,7 +352,8 @@ def offer_state(user_input:str,state):
     found = outfit.find_details(user_input)
     if found or first_word in word_lists.yes_words:
         state['details'] = found if found else known
-        return continue_outfit(state)
+        reply = continue_outfit(state)
+        return outfit.acknowledgement(found) + "\n" + reply if found else reply
     intent = route(user_input)
     if intent == 'outfit':
         state['details'] = outfit.find_details(user_input)
@@ -316,6 +363,9 @@ def offer_state(user_input:str,state):
     return normal_state(user_input,state)
 
 
+# ---------------------------------------------------------------------------
+# Outfit task: shared helpers
+# ---------------------------------------------------------------------------
 def stop_outfit(state):
     state['mode'] = Mode.NORMAL
     state['details'] = {}
@@ -355,6 +405,9 @@ def fill_details(found, state):
         database.save_clothing_preference(found['clothing'])
 
 
+# ---------------------------------------------------------------------------
+# Dialogue state: collecting the details
+# ---------------------------------------------------------------------------
 def collecting_state(user_input:str, state):
     asking = state['asking']
     details = state['details']
@@ -373,14 +426,14 @@ def collecting_state(user_input:str, state):
     found = outfit.find_details(user_input)
     if asking == 'fixed_version' and found.get('clothing') in ['menswear', 'womenswear']:
         details['fixed_version'] = found['clothing']
-        return continue_outfit(state)
+        return outfit.acknowledgement({'fixed_version': found['clothing']}) + "\n" + continue_outfit(state)
     if found:
         fill_details(found, state)
         misses = state['misses']
         reply = continue_outfit(state)
         if state['mode'] == Mode.COLLECTING and state['asking'] == asking:
             state['misses'] = misses
-        return reply
+        return outfit.acknowledgement(found) + "\n" + reply
     intent = route(user_input)
     if intent not in ['question', 'outfit']:
         return run_intent(intent, user_input) + "\n" + outfit.question_for(asking, details)
@@ -392,6 +445,9 @@ def collecting_state(user_input:str, state):
     return go_stuck(state)
 
 
+# ---------------------------------------------------------------------------
+# Dialogue state: style check
+# ---------------------------------------------------------------------------
 def style_check_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     details = state['details']
@@ -423,6 +479,9 @@ def style_check_state(user_input:str, state):
     return go_stuck(state)
 
 
+# ---------------------------------------------------------------------------
+# Dialogue state: confirm details
+# ---------------------------------------------------------------------------
 def confirm_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     confirmation = outfit.confirmation_for(state['details'], database.get_clothing_preference())
@@ -446,6 +505,9 @@ def confirm_state(user_input:str, state):
     return go_stuck(state)
 
 
+# ---------------------------------------------------------------------------
+# Dialogue state: which detail is wrong
+# ---------------------------------------------------------------------------
 def which_detail_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     details = state['details']
@@ -480,6 +542,9 @@ def which_detail_state(user_input:str, state):
     return go_stuck(state)
 
 
+# ---------------------------------------------------------------------------
+# Suggesting and saving the outfit
+# ---------------------------------------------------------------------------
 def suggest_outfit(state):
     details = state['details']
     preference = details.get('clothing', database.get_clothing_preference())
@@ -509,6 +574,9 @@ def save_outfit(state, opening):
     return opening + " Can I help you with anything else?"
 
 
+# ---------------------------------------------------------------------------
+# Dialogue states: happy with outfit and choose swap
+# ---------------------------------------------------------------------------
 def happy_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     chosen = state['outfit']
@@ -581,6 +649,9 @@ def choose_swap_state(user_input:str, state):
     return f"Bot: Sorry, I'm still not sure, so I'll keep the {current}.\n" + outfit.happy_question
 
 
+# ---------------------------------------------------------------------------
+# Saved outfits: show, filter and delete
+# ---------------------------------------------------------------------------
 def matching_outfits(user_input):
     catalogue = database.get_catalogue()
     occasion = outfit.find_details(user_input).get('occasion')
@@ -689,6 +760,9 @@ def confirm_delete_state(user_input:str, state):
     return keep_outfits(state, "Bot: Sorry, I'm still not sure, so I've kept it.")
 
 
+# ---------------------------------------------------------------------------
+# Dialogue state: stuck
+# ---------------------------------------------------------------------------
 def stuck_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     origin = state['stuck_from']
@@ -734,6 +808,9 @@ def stuck_state(user_input:str, state):
     return "Bot: Sorry, I'm still not sure, so I've stopped planning the outfit. Ask me for an outfit any time to start again."
         
 
+# ---------------------------------------------------------------------------
+# Main loop (dialogue manager)
+# ---------------------------------------------------------------------------
 def main():
     database.setup_database()
     state = {

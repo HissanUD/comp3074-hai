@@ -1,9 +1,14 @@
-
+# ---------------------------------------------------------------------------
+# Imports
+# ---------------------------------------------------------------------------
 import random
 import preprocessing
 import word_lists
 
 
+# ---------------------------------------------------------------------------
+# Outfit details
+# ---------------------------------------------------------------------------
 detail_lists = [
     ('occasion', word_lists.occasion_words),
     ('weather', word_lists.weather_words),
@@ -11,6 +16,9 @@ detail_lists = [
     ('clothing', word_lists.clothing_words)
 ]
 
+# ---------------------------------------------------------------------------
+# Questions
+# ---------------------------------------------------------------------------
 questions = {
     'clothing': "Bot: Do you like to wear menswear, womenswear, or a mix?",
     'occasion': "Bot: What kind of occasion do you want to dress up for, it could be for work or a date?",
@@ -25,7 +33,27 @@ def question_for(detail, details):
         return f"Bot: Should it be {' or '.join(codes)}?"
     return questions[detail]
 
+def with_marker(text, marker):
+    return text[:5] + marker + ' ' + text[5].lower() + text[6:]
 
+def acknowledgement(found):
+    parts = []
+    if 'occasion' in found:
+        parts.append(found['occasion'])
+    if 'dress_code' in found:
+        parts.append(found['dress_code'])
+    if 'weather' in found:
+        parts.append(f"{found['weather']} weather")
+    if 'clothing' in found:
+        parts.append(clothing_phrases[found['clothing']])
+    if 'fixed_version' in found:
+        parts.append(found['fixed_version'])
+    return f"Bot: Got it, {join_and(parts)}."
+
+
+# ---------------------------------------------------------------------------
+# Wording for sentences
+# ---------------------------------------------------------------------------
 occasion_phrases = {
     'everyday': 'everyday',
     'work': 'work',
@@ -43,6 +71,9 @@ clothing_phrases = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Skip defaults (stuck state)
+# ---------------------------------------------------------------------------
 skip_defaults = {
     'occasion': 'everyday',
     'weather': 'mild',
@@ -69,6 +100,9 @@ def default_phrase(detail, details):
     return default_phrases[detail]
 
 
+# ---------------------------------------------------------------------------
+# Style check
+# ---------------------------------------------------------------------------
 def better_styles(details):
     codes = word_lists.occasion_dress_codes.get(details.get('occasion'), [])
     dress_code = details.get('dress_code')
@@ -83,6 +117,9 @@ def style_check_question(details):
             f"Are you sure? {options.capitalize()} would usually suit it better.")
 
 
+# ---------------------------------------------------------------------------
+# Which detail is wrong
+# ---------------------------------------------------------------------------
 def find_detail_name(user_input):
     tokens = preprocessing.preprocess_intent(user_input)
     text = ' ' + ' '.join(tokens) + ' '
@@ -105,6 +142,9 @@ def which_detail_question(details):
     return f"Bot: Which part should I change: {join_or(parts)}?"
 
 
+# ---------------------------------------------------------------------------
+# Confirmation
+# ---------------------------------------------------------------------------
 def dress_code_for(details):
     codes = word_lists.occasion_dress_codes.get(details['occasion'], [])
     dress_code = details.get('dress_code')
@@ -131,6 +171,9 @@ def confirmation_for(details, saved_preference):
     return f"Bot: So that's {text}, is that right?"
 
 
+# ---------------------------------------------------------------------------
+# Finding the details and the next question
+# ---------------------------------------------------------------------------
 def find_details(user_input):
     tokens = preprocessing.preprocess_intent(user_input)
     text = ' ' + ' '.join(tokens) + ' '
@@ -160,6 +203,9 @@ def next_missing(details,saved_preference):
     return None
 
 
+# ---------------------------------------------------------------------------
+# Listing the options
+# ---------------------------------------------------------------------------
 def all_options(detail, details):
     if detail == 'dress_code':
         options = word_lists.occasion_dress_codes[details['occasion']]
@@ -185,6 +231,9 @@ def join_or(options):
     return ', '.join(options[:-1]) + ' or ' + options[-1]
 
 
+# ---------------------------------------------------------------------------
+# Suggesting an outfit
+# ---------------------------------------------------------------------------
 preference_items = {
     'menswear': ['unisex'],
     'womenswear': ['unisex', 'womenswear'],
@@ -310,6 +359,9 @@ def show_outfit(outfit, notes):
     return '\n'.join(lines)
 
 
+# ---------------------------------------------------------------------------
+# Swapping
+# ---------------------------------------------------------------------------
 def find_slot(user_input):
     tokens = preprocessing.preprocess_intent(user_input)
     text = ' ' + ' '.join(tokens) + ' '
@@ -335,6 +387,9 @@ def swap_list(slot, current, options):
     return '\n'.join(lines)
 
 
+# ---------------------------------------------------------------------------
+# Saved outfits
+# ---------------------------------------------------------------------------
 def join_and(words):
     if len(words) == 1:
         return words[0]
@@ -406,6 +461,9 @@ def find_number(user_input, allowed):
     return None
 
 
+# ---------------------------------------------------------------------------
+# Swapping: picking an option
+# ---------------------------------------------------------------------------
 def pick_option(user_input, options):
     answer = user_input.lower().strip(' ?!.')
     for option in sorted(options, key=len, reverse=True):

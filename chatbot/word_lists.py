@@ -1,9 +1,14 @@
-
+# ---------------------------------------------------------------------------
+# Yes and no
+# ---------------------------------------------------------------------------
 yes_words = ['yes', 'y', 'yeah', 'yep', 'yup', 'ya', 'sure', 'correct',
              'right', 'ok', 'okay', 'yes please']
 no_words = ['no', 'n', 'nope', 'nah', 'no thanks', 'no thank you', 'not now', 'not right now', 'maybe later', 'later', 'not today', "i'm good", 'im good', "i'm fine", 'im fine', 'no need', 'skip']
 
 
+# ---------------------------------------------------------------------------
+# Outfit details
+# ---------------------------------------------------------------------------
 weather_words = {
     'scorching' : 'scorching',
     'scorch' : 'scorching',
@@ -82,6 +87,9 @@ clothing_words = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Commands during the outfit task
+# ---------------------------------------------------------------------------
 cancel_words = ['cancel', 'stop', 'never mind', 'nevermind', 'forget it',
                 'quit', 'abort', 'start over', "i've changed my mind", 'not anymore']
 
@@ -92,6 +100,9 @@ help_words = ['help', 'help me', 'help please', 'please help', 'i need help',
               'what can i choose', 'what do i say',
               'not sure', "i'm not sure", 'im not sure', "i don't know", 'i dont know', 'idk']
 
+# ---------------------------------------------------------------------------
+# Which detail is wrong
+# ---------------------------------------------------------------------------
 detail_name_words = {
     'occasion': 'occasion',
     'event': 'occasion',
@@ -106,6 +117,9 @@ detail_name_words = {
 restart_words = ['everything', 'all of it', 'all', 'all of them', 'the lot', 'start over', 'start again',
                  'restart', 'from the start', 'from the beginning']
 
+# ---------------------------------------------------------------------------
+# Outfit slots
+# ---------------------------------------------------------------------------
 type_slots = {
     't-shirt': 'top',
     'graphic t-shirt': 'top',
@@ -145,6 +159,10 @@ slot_names = {
     'legwear': 'legwear',
     'shoes': 'shoes'
 }
+
+# ---------------------------------------------------------------------------
+# Swapping
+# ---------------------------------------------------------------------------
 slot_words = {
     'top': 'top',
     'bottom': 'bottom',
@@ -172,12 +190,21 @@ number_words = {
     '5': 5, 'five': 5, 'fifth': 5
 }
 
+# ---------------------------------------------------------------------------
+# Deleting saved outfits
+# ---------------------------------------------------------------------------
 delete_words = ['delete', 'remove', 'get rid', 'forget', 'erase']
 
+# ---------------------------------------------------------------------------
+# Stuck state
+# ---------------------------------------------------------------------------
 skip_words = ['skip', 'skip it', 'skip this', 'skip this question', 'skip the question',
               'next', 'next question', 'pass', 'move on', 'you choose', 'you pick', 'just pick',
               'whatever', 'any', "doesn't matter", 'doesnt matter', "i don't mind", 'i dont mind', 'go ahead']
 
+# ---------------------------------------------------------------------------
+# Small talk
+# ---------------------------------------------------------------------------
 positive_mood_words = ['good', 'great', 'fine', 'well', 'happy', 'okay', 'ok', 'alright', 'amazing', 'excellent',
                        'brilliant', 'awesome', 'fantastic', 'lovely', 'better']
 negative_mood_words = ['bad', 'tired', 'sad', 'stressed', 'awful', 'terrible', 'rough', 'exhausted', 'sick', 'ill',
@@ -187,7 +214,7 @@ name_words = ['name', 'call', 'go by']
 mood_starts = ['i am', "i'm", 'im ', 'i feel', 'feeling', 'i was', "i've been", 'ive been', 'i have been']
 
 small_talk_intents = ['small_talk', 'small_talk_thanks', 'small_talk_identity', 'small_talk_mood',
-                      'small_talk_bye', 'small_talk_compliment']
+                      'small_talk_bye', 'small_talk_compliment', 'small_talk_weather']
 
 small_talk_replies = {
     'small_talk': ["Bot: I'm doing well, thanks for asking{name}! How about you?",
@@ -209,5 +236,7 @@ small_talk_replies = {
     'small_talk_bye': ["Bot: Bye{name}! Type \"exit\" whenever you want to close the chat.",
                        "Bot: See you{name}! Type \"exit\" to close the chat."],
     'small_talk_compliment': ["Bot: Thank you{name}, that's kind of you!",
-                              "Bot: Aw, thanks{name}! Happy to help."]
+                              "Bot: Aw, thanks{name}! Happy to help."],
+    'small_talk_weather': ["Bot: I can't check the weather, but tell me what it's like and I'll plan an outfit for it, e.g. \"an outfit for a cold day\".",
+                           "Bot: I don't have a forecast, sorry{name}! If you tell me the weather, I can pick something to wear for it."]
 }

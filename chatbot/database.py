@@ -1,11 +1,20 @@
+# ---------------------------------------------------------------------------
+# Imports
+# ---------------------------------------------------------------------------
 import sqlite3
 import os
 import csv
 from collections import defaultdict
 
 
+# ---------------------------------------------------------------------------
+# Database location
+# ---------------------------------------------------------------------------
 this_path = os.path.dirname(__file__)
 
+# ---------------------------------------------------------------------------
+# Tables
+# ---------------------------------------------------------------------------
 def create_tables():
     os.makedirs(f'{this_path}/user_data', exist_ok=True)
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -78,6 +87,9 @@ def create_tables():
     connection.commit()
     connection.close()
 
+# ---------------------------------------------------------------------------
+# Loading the CSVs
+# ---------------------------------------------------------------------------
 def load_catalogue():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -145,6 +157,9 @@ def setup_database():
     load_fixed_outfits()
 
 
+# ---------------------------------------------------------------------------
+# The user: name and clothing preference
+# ---------------------------------------------------------------------------
 def get_user_name():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -226,6 +241,9 @@ def save_clothing_preference(preference):
     connection.close()
 
 
+# ---------------------------------------------------------------------------
+# Catalogue and fixed outfits
+# ---------------------------------------------------------------------------
 def get_catalogue():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -270,6 +288,9 @@ def get_fixed_outfit(occasion, clothing):
     return rows
 
 
+# ---------------------------------------------------------------------------
+# Profile scores
+# ---------------------------------------------------------------------------
 def get_profile_scores():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -285,6 +306,9 @@ def get_profile_scores():
     return scores
 
 
+# ---------------------------------------------------------------------------
+# Saved outfits
+# ---------------------------------------------------------------------------
 def save_outfit(occasion, weather, outfit):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')

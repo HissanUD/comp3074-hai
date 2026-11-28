@@ -87,6 +87,14 @@ small_talk_compliment,you are so helpful
 small_talk_compliment,you are amazing
 small_talk_compliment,great job
 small_talk_compliment,nice one
+small_talk_weather,how's the weather
+small_talk_weather,how is the weather
+small_talk_weather,what's the weather like
+small_talk_weather,what is the weather like today
+small_talk_weather,is it going to rain
+small_talk_weather,is it cold outside
+small_talk_weather,what's the forecast
+small_talk_weather,nice weather today
 small_talk_identity,whats your name
 small_talk,whats up
 small_talk_thanks,ty
