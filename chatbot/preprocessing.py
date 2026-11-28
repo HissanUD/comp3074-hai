@@ -33,7 +33,7 @@ def preprocess(text):
     return tokens_lemmatised
 
 def preprocess_intent(text):
-    new_text = text
+    new_text = text.lower()
     tokens = word_tokenize(new_text)
     post = nltk.pos_tag(tokens,tagset='universal')
     tokens_no_sw = [(word.lower(),tag) for word,tag in post]

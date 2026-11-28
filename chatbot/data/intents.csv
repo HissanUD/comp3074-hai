@@ -26,6 +26,7 @@ ask_name,what did i say my name was
 ask_name,can you tell me my name
 ask_name,do you remember my name
 ask_name,what do you call me
+ask_name,whats my name
 small_talk,how are you
 small_talk,how are you doing
 small_talk,how's it going
@@ -35,6 +36,63 @@ small_talk,how do you feel
 small_talk,what's up
 small_talk,how has your day been
 small_talk,are you having a good day
+small_talk,how is it going
+small_talk_thanks,thanks
+small_talk_thanks,thank you
+small_talk_thanks,thanks a lot
+small_talk_thanks,thank you so much
+small_talk_thanks,cheers
+small_talk_thanks,thanks for the help
+small_talk_thanks,much appreciated
+small_talk_identity,who are you
+small_talk_identity,what is your name
+small_talk_identity,what's your name
+small_talk_identity,are you a robot
+small_talk_identity,are you human
+small_talk_identity,what are you
+small_talk_identity,tell me about yourself
+small_talk_mood,i'm good
+small_talk_mood,i am fine
+small_talk_mood,i'm doing well
+small_talk_mood,i feel great
+small_talk_mood,i'm happy
+small_talk_mood,i'm okay
+small_talk_mood,not bad
+small_talk_mood,i'm tired
+small_talk_mood,i'm sad
+small_talk_mood,i'm stressed
+small_talk_mood,i feel awful
+small_talk_mood,i'm not feeling good
+small_talk_mood,im good
+small_talk_mood,i am good
+small_talk_mood,i am tired
+small_talk_mood,i am not feeling great
+small_talk_mood,im so stressed
+small_talk_bye,bye
+small_talk_bye,goodbye
+small_talk_bye,bye bye
+small_talk_bye,see you
+small_talk_bye,see you later
+small_talk_bye,good night
+small_talk_bye,take care
+small_talk_compliment,you're great
+small_talk_compliment,you are helpful
+small_talk_compliment,good bot
+small_talk_compliment,you're amazing
+small_talk_compliment,i like you
+small_talk_compliment,you're the best
+small_talk_compliment,well done
+small_talk_compliment,you are great
+small_talk_compliment,you are so helpful
+small_talk_compliment,you are amazing
+small_talk_compliment,great job
+small_talk_compliment,nice one
+small_talk_identity,whats your name
+small_talk,whats up
+small_talk_thanks,ty
+small_talk_thanks,thx
+small_talk_identity,are you a real person
+small_talk_identity,are you real
 help,help
 help,what can you do
 help,what do you do

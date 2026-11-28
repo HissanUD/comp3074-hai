@@ -177,3 +177,37 @@ delete_words = ['delete', 'remove', 'get rid', 'forget', 'erase']
 skip_words = ['skip', 'skip it', 'skip this', 'skip this question', 'skip the question',
               'next', 'next question', 'pass', 'move on', 'you choose', 'you pick', 'just pick',
               'whatever', 'any', "doesn't matter", 'doesnt matter', "i don't mind", 'i dont mind', 'go ahead']
+
+positive_mood_words = ['good', 'great', 'fine', 'well', 'happy', 'okay', 'ok', 'alright', 'amazing', 'excellent',
+                       'brilliant', 'awesome', 'fantastic', 'lovely', 'better']
+negative_mood_words = ['bad', 'tired', 'sad', 'stressed', 'awful', 'terrible', 'rough', 'exhausted', 'sick', 'ill',
+                       'unwell', 'upset', 'down', 'worried', 'bored', 'lonely', 'rubbish', 'horrible']
+mood_negations = ['not', "n't", 'no']
+name_words = ['name', 'call', 'go by']
+mood_starts = ['i am', "i'm", 'im ', 'i feel', 'feeling', 'i was', "i've been", 'ive been', 'i have been']
+
+small_talk_intents = ['small_talk', 'small_talk_thanks', 'small_talk_identity', 'small_talk_mood',
+                      'small_talk_bye', 'small_talk_compliment']
+
+small_talk_replies = {
+    'small_talk': ["Bot: I'm doing well, thanks for asking{name}! How about you?",
+                   "Bot: All good here, thanks{name}! How are you doing?",
+                   "Bot: I'm great, thanks{name}! Ready to help whenever you are. How are you?"],
+    'small_talk_thanks': ["Bot: You're welcome{name}!",
+                          "Bot: No problem at all{name}!",
+                          "Bot: Happy to help{name}!"],
+    'small_talk_identity': ["Bot: I'm your wardrobe assistant. I can plan outfits for any occasion, save them for you, and answer questions.",
+                            "Bot: I'm a chatbot that helps you plan what to wear{name}. Type \"help\" to see everything I can do."],
+    'mood_positive': ["Bot: Great to hear{name}!",
+                      "Bot: Glad to hear it{name}!",
+                      "Bot: That's good to hear{name}!"],
+    'mood_negative': ["Bot: Sorry to hear that{name}. I hope your day gets better.",
+                      "Bot: Oh no, sorry to hear that{name}. Maybe a comfy outfit would help?",
+                      "Bot: Sorry to hear that{name}. I'm here if you need anything."],
+    'mood_neutral': ["Bot: Thanks for telling me{name}!",
+                     "Bot: Got it{name}. Let me know if you need anything."],
+    'small_talk_bye': ["Bot: Bye{name}! Type \"exit\" whenever you want to close the chat.",
+                       "Bot: See you{name}! Type \"exit\" to close the chat."],
+    'small_talk_compliment': ["Bot: Thank you{name}, that's kind of you!",
+                              "Bot: Aw, thanks{name}! Happy to help."]
+}

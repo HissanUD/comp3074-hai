@@ -1,5 +1,6 @@
 
 import csv
+import random
 from sklearn.feature_extraction.text import CountVectorizer,TfidfTransformer
 from scipy import spatial
 import os
@@ -144,15 +145,22 @@ def route(user_input):
         return 'delete_outfit'
     if not has_delete_word:
         sim_scores = [0.0 if intents[i] == 'delete_outfit' else score for i, score in enumerate(sim_scores)]
+    has_name_word = any(text.find(word) != -1 for word in word_lists.name_words)
+    has_mood_word = find_mood(user_input) != 'mood_neutral'
+    about_outfit = text.find('outfit') != -1 or text.find('wear') != -1 or bool(outfit.find_details(user_input))
+    if has_mood_word and not has_name_word and not about_outfit and any(text.strip().find(start) == 0 for start in word_lists.mood_starts):
+        return 'small_talk_mood'
+    if has_mood_word and not has_name_word:
+        sim_scores = [0.0 if intents[i] == 'set_name' else score for i, score in enumerate(sim_scores)]
     top_intent = rank_search(sim_scores)
     intent = match_intent(top_intent)
     if intent == 'outfit':
         return 'outfit'
     qa_sim_scores = search_docs(user_input)
     top_search = rank_search(qa_sim_scores)
-    if top_search[1] >= top_intent[1]:
+    if top_search[1] >= top_intent[1] and top_intent[1] < 1.0:
         return 'question'
-    elif count_unknown_words(user_input) >= 2 and intent not in ['set_name', 'outfit', 'show_outfits', 'delete_outfit']:
+    elif count_unknown_words(user_input) >= 2 and intent not in ['set_name', 'outfit', 'show_outfits', 'delete_outfit', 'small_talk_mood']:
         return 'question'
     else:
         return intent
@@ -196,12 +204,23 @@ def greeting_handler(user_input:str):
         return f"Bot: Hello again, {name}!"
     return ask_for_name("Bot: Hello! What's your name?")
 
-def small_talk_handler(user_input:str):
+def find_mood(user_input:str):
+    tokens = preprocessing.word_tokenize(user_input.lower())
+    for position, token in enumerate(tokens):
+        if token in word_lists.positive_mood_words or token in word_lists.negative_mood_words:
+            positive = token in word_lists.positive_mood_words
+            before = tokens[max(0, position - 2):position]
+            if any(word in word_lists.mood_negations for word in before):
+                positive = not positive
+            return 'mood_positive' if positive else 'mood_negative'
+    return 'mood_neutral'
+
+def small_talk_handler(intent:str, user_input:str):
     name = database.get_user_name()
-    if name:
-        return f"Bot: I'm doing well, thanks for asking, {name}! Ask me a question whenever you're ready."
-    else:
-        return "Bot: I'm doing well, thanks for asking! Ask me a question whenever you're ready."
+    name_part = f", {name}" if name else ""
+    topic = find_mood(user_input) if intent == 'small_talk_mood' else intent
+    reply = random.choice(word_lists.small_talk_replies[topic])
+    return reply.format(name=name_part)
 
 def help_handler(user_input:str):
     name = database.get_user_name()
@@ -249,8 +268,8 @@ def run_intent(intent, user_input):
         return set_name_handler(user_input)
     elif intent == 'ask_name':
         return ask_name_handler(user_input)
-    elif intent == 'small_talk':
-        return small_talk_handler(user_input)
+    elif intent in word_lists.small_talk_intents:
+        return small_talk_handler(intent, user_input)
     elif intent == 'help':
         return help_handler(user_input)
     return question_handler(user_input)
