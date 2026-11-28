@@ -172,7 +172,8 @@ def process_intent(q):
 def search_intents(q):
     search = process_intent(q)
     if not search.any():
-        return [0.0]*number_of_docs
+        # One score per intent phrase (this used to be one per QA question, the wrong length)
+        return [0.0]*len(intents)
     else:
         similarity_scores = [1-spatial.distance.cosine(search,doc) if doc.any() else 0.0 for doc in intents_matrix]
         return similarity_scores
@@ -199,6 +200,17 @@ def count_unknown_words(user_input):
 #   3. otherwise -> the matched intent
 def route(user_input):
     sim_scores = search_intents(user_input)
+    # Deleting can only be asked for with a delete word ("delete", "remove", "get rid of"...). Without one, the
+    # delete phrases score 0, so requests like "I want an outfit" or "outfit for a funeral", which share words
+    # with them, go to the best other intent instead (28 Nov, found in the reliability tests)
+    # The other way round, a delete word together with "outfit" is always a delete request, even worded in a way the
+    # phrases don't cover ("erase outfit 1", "forget my wedding outfit")
+    text = user_input.lower()
+    has_delete_word = any(text.find(word) != -1 for word in word_lists.delete_words)
+    if has_delete_word and text.find('outfit') != -1:
+        return 'delete_outfit'
+    if not has_delete_word:
+        sim_scores = [0.0 if intents[i] == 'delete_outfit' else score for i, score in enumerate(sim_scores)]
     top_intent = rank_search(sim_scores)
     intent = match_intent(top_intent)
     if intent == 'outfit':
@@ -603,6 +615,10 @@ def which_detail_state(user_input:str, state):
     # The name of a part ("the weather"): ask its question again directly. The answer goes through the
     # collecting state, which fills it in (and saves a new clothing preference), then confirms again
     name = outfit.find_detail_name(user_input)
+    # Fixed outfits have no style to change (it isn't in their list of parts, but the user can still name it)
+    if name == 'dress_code' and details['occasion'] not in word_lists.occasion_dress_codes:
+        return (f"Bot: An outfit for {outfit.occasion_phrases[details['occasion']]} is a set, so it has no style to change.\n"
+                + question)
     if name:
         clothing = details.get('clothing', database.get_clothing_preference())
         # For a fixed outfit with a mix preference, "clothing" means which version of the outfit

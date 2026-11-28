@@ -205,6 +205,9 @@ number_words = {
     '5': 5, 'five': 5, 'fifth': 5
 }
 
+# Words a delete request must contain (route only considers the delete_outfit intent when one is there)
+delete_words = ['delete', 'remove', 'get rid', 'forget', 'erase']
+
 # Replies that mean "skip this question" when the bot is stuck ("Shall we skip this question, or stop?").
 # Matched against the whole reply. "skip" is also in no_words, so the stuck state checks these first
 skip_words = ['skip', 'skip it', 'skip this', 'skip this question', 'skip the question',
