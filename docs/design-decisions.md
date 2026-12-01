@@ -470,6 +470,13 @@ Each entry: the decision, the reason, and the lecture it links to.
   - **Privacy (Lecture 12):** no "forget me": the user can't delete their name, preference or saved data (Privacy by Design would expect it).
   - **Code structure (decided by me, 28 Nov: kept as it is):** `chatbot.py` is large (about 1,000 lines) because it holds the vectors and routing, the handlers, every dialogue state and `main`. The other files are already separated by responsibility (`database.py` storage, `outfit.py` outfit logic and wording, `word_lists.py` data, `preprocessing.py` the NLP pipeline). The next step would be splitting `chatbot.py` into `routing.py`, `handlers.py`, `dialogue_states.py` (with `Mode`) and a `chatbot.py` with only `main`; a single extra file wouldn't work, because the states and `main` would import each other. Not done: the code is fully tested, and with a week left the change wouldn't add marks or functionality.
 
+### 36. Performance evaluation: intent routing (1 Dec)
+- **Decision (decided by me, from the Lab 4 handout):** evaluate `route()` as a classification task on a fresh labelled test set (`evaluation/routing_test.csv`, ~85 inputs): **all 15 labels** (every small talk topic its own class), with `question` covering both real QA questions and off-topic requests (out-of-scope handling, the CLINC150 point in Lab 4). Metrics: accuracy, macro-F1, `classification_report`, confusion matrix; baseline `DummyClassifier(strategy='most_frequent')` fitted on the `intents.csv` labels (Lab 4 Task 10); and a list of misrouted inputs for the discussion (Task 12).
+- **Why a fresh test set:** the routing tests from 28 Nov were used to fix the routing, so scoring on them would be testing on what was tuned (data leakage, Lab 4 Tasks 4 and 7).
+- **Test inputs:** drafted by Claude, edited by me. **Limitation:** the drafts were written with knowledge of the phrase list, so they may be easier than real users' inputs (representativeness, Lab 4 section 2.2.4).
+- **The script** `chatbot/evaluate_routing.py` is mine to write (skeleton made for me). It's in `chatbot/` so it can `import chatbot` without `sys.path`. The evaluation files are **included in the submitted zip**, as evidence that the results are reproducible.
+- **Not used:** Wilcoxon / Holm tests (they compare several systems over cross-validation folds; here there's one system and a baseline).
+
 ---
 
 ## Testing
@@ -684,3 +691,4 @@ Earlier test results: QA thresholds (decision 8), intent preprocessing (decision
 | 28 Nov | Checked my `rank_search` comment and fixed it at my request (`question_handler`, not `help_handler`; QA or intents; the (index, score) pair; full stop) |
 | 28 Nov | At my request, wrote the comments for `does_result_pass_threshold` and `answer_question` (with one inline comment on the "Is this what you mean?" step) |
 | 28 Nov | At my request, tidied `answer_question`: the confidence level is worked out once (`level`) instead of up to three times, the last case is a plain `else`, and the unneeded `answer = ""` is gone; behaviour unchanged (checked at 0.9, 0.75, 0.6, 0.5, 0.3); also removed the stray space in "Is this what you mean ?" |
+| 1 Dec | Planned the routing evaluation with me from the Lab 4 handout; drafted the test set `evaluation/routing_test.csv` (85 inputs, 15 labels, incl. 10 reworded dataset questions and 5 off-topic requests) for me to edit, and made the skeleton `chatbot/evaluate_routing.py` (imports, labels, TODO steps); the script itself is mine to write. Limitation for the report: the draft inputs were written by someone who knew the phrase list |

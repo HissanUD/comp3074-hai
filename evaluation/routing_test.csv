@@ -1,0 +1,86 @@
+input,expected
+hey!,greeting
+yo,greeting
+good evening bot,greeting
+hello hello,greeting
+"hi, anyone there?",greeting
+my name's Priya,set_name
+you can call me Tom,set_name
+I'm called Jamie,set_name
+call me Dr Lee,set_name
+please call me Alex from now on,set_name
+do you remember what I'm called?,ask_name
+what name did I give you,ask_name
+who am I again,ask_name
+what's my name?,ask_name
+can you remember my name,ask_name
+what are you able to help me with,help
+what can I do here,help
+show me your features,help
+how do I use you,help
+help me please,help
+I need something to wear to a job interview,outfit
+what should I put on for the gym tomorrow,outfit
+can you put together an outfit for my friend's wedding,outfit
+dress me for a date night,outfit
+"outfit for work please, it's freezing",outfit
+can I see the outfits I saved,show_outfits
+list everything I've saved,show_outfits
+show my gym outfits,show_outfits
+what outfits did I save last time,show_outfits
+my saved looks please,show_outfits
+delete my second outfit,delete_outfit
+remove the wedding outfit,delete_outfit
+get rid of outfit 3,delete_outfit
+I want to remove a saved outfit,delete_outfit
+erase my date night outfit,delete_outfit
+how's your day going,small_talk
+how are you doing today?,small_talk
+you alright?,small_talk
+how have you been,small_talk
+what's going on with you,small_talk
+thanks a bunch,small_talk_thanks
+thank you!,small_talk_thanks
+cheers for that,small_talk_thanks
+appreciate it,small_talk_thanks
+"thanks, that helped",small_talk_thanks
+are you a bot?,small_talk_identity
+what's your name?,small_talk_identity
+who made you,small_talk_identity
+what exactly are you,small_talk_identity
+are you a real human,small_talk_identity
+I'm feeling great today,small_talk_mood
+not too good honestly,small_talk_mood
+I'm a bit tired,small_talk_mood
+im stressed out,small_talk_mood
+feeling pretty happy,small_talk_mood
+goodbye!,small_talk_bye
+see ya later,small_talk_bye
+"I'm off, bye",small_talk_bye
+catch you later,small_talk_bye
+night night,small_talk_bye
+you're really helpful,small_talk_compliment
+great bot,small_talk_compliment
+you are awesome,small_talk_compliment
+nice work,small_talk_compliment
+I love this chatbot,small_talk_compliment
+what's the weather today,small_talk_weather
+will it rain later?,small_talk_weather
+is it sunny outside,small_talk_weather
+how cold is it today,small_talk_weather
+what's the forecast for tomorrow,small_talk_weather
+what's a .17 hmr caliber round,question
+which countries invaded north africa in world war 2,question
+what does an A and R rep do,question
+what breed of horse was Mr Ed,question
+who composed the music for star wars,question
+when did the American labour union start,question
+who sings i wanna dance with somebody,question
+how do steam engines work,question
+who wrote the rihanna song what's my name,question
+what does a notary do,question
+what time is it,question
+book me a taxi,question
+play some music,question
+order me a pizza,question
+what's 2 plus 2,question
