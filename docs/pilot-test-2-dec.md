@@ -137,6 +137,71 @@ Bot: Sorry, I don't know the answer to that. Try rephrasing it, or type "help" t
 
 Worked well in session 3: "i dont know" counted as help and listed the occasions; "do someting" (typo) still reached help; "sure" was accepted at the confirmation; the returning user was greeted by name and the saved preference skipped the clothing question.
 
+## Session 4: a returning user, after the first fixes
+
+Problem numbers #15–#19 continue the list in decision 38.
+
+```
+Bot: Hello again, hissy!                                                    (old saved name, from before capitalisation)
+Bot: Would you like to plan an outfit today?
+You: nah
+Bot: No problem, can I help you with anything else?
+You: what you doing
+Bot: Here's what I can do, hissy: ...
+You: call me something else
+Bot: Nice to meet you, Something else!
+You: call me nate
+Bot: Nice to meet you, Nate!
+Bot: Would you like to plan an outfit today?                                (offer again soon after a no)
+You: call me usiles
+Bot: Nice to meet you, Usiles!
+You: call me odysseus
+Bot: Nice to meet you, Odysseus!
+You: call me bob
+Bot: Nice to meet you, Bob!
+Bot: Would you like to plan an outfit today?                                (offer again)
+You: no
+Bot: No problem, can I help you with anything else?
+You: how is the weather
+Bot: I can't check the weather, but tell me what it's like and I'll plan an outfit for it, e.g. "an outfit for a cold day".
+You: how are you
+Bot: I'm doing well, thanks for asking, Bob! How about you?
+You: im alrightr
+Bot: Thanks for telling me, Bob!
+Bot: Would you like to plan an outfit today?
+You: how are you
+Bot: All good here, thanks, Bob! How are you doing?
+You: bad
+Bot: Sorry to hear that, Bob. I hope your day gets better.
+You: help me
+Bot: Here's what I can do, Bob: ...
+Bot: Would you like to plan an outfit today?
+You: i want mental help
+Bot: Here's what I can do, Bob: ...                                         [#15] mental-health request got the outfit help list
+You: well i have a question
+Bot: Great to hear, Bob!                                                    [#19] "well" read as a positive mood
+You: can you asnwer my question
+Bot: First, what kind of occasion do you want to dress up for, it could be for work or a date?   [#16] started an outfit
+You: no
+Bot: Sorry, I didn't catch that. (Say "stop" to cancel.)                    (the new cancel hint working)
+Bot: What kind of occasion do you want to dress up for, it could be for work or a date?
+You: stop
+Bot: No problem, I've stopped planning the outfit. What else can I help with?
+You: who is a singer
+Bot: Your name is Bob.                                                      [#17] matched "who am i"
+You: who is charli xcx
+Bot: Sorry, I don't know the answer to that. Try rephrasing it, or type "help" to see what I can do.
+You: what is an apple
+Bot: I'm a chatbot that helps you plan what to wear, Bob. Type "help" to see everything I can do.   [#18] matched "what are you"
+Bot: Would you like to plan an outfit today?
+You: i want an apple
+Bot: First, what kind of occasion do you want to dress up for, it could be for work or a date?   [#16] started an outfit
+You: stop
+Bot: No problem, I've stopped planning the outfit. What else can I help with?
+```
+
+Worked well in session 4: the first round of fixes (capitalised names, the closing "no", the cancel hint); weather small talk; the mood replies to "bad" and "im alrightr" (typo); "stop" cancelling cleanly.
+
 ## What worked well (also worth reporting)
 - The help list, the empty saved-outfits reply with an offer, and the weather small talk all behaved as designed.
 - The outfit task, once the answers were understood: acknowledgements ("Got it, …"), progress markers ("First," / "Last question:"), the dress-code follow-up, the explicit confirmation, the outfit and the save.
@@ -145,5 +210,5 @@ Worked well in session 3: "i dont know" counted as help and listed the occasions
 - "stop" cancelled the task cleanly.
 
 ## Summary
-- After 3 sessions: 14 problems (#2 and #6 seen more than once). Most come from inputs the word lists and intent phrases don't cover (#3, #4, #5, #8, #9), and from two prompt-design slips (#11, #12).
+- After 4 sessions: 19 problems (#2 and #6 seen more than once). Sessions 1–3 were before any fixes; session 4 was after the first round, and found #15–#19 plus a naggy offer. Most come from inputs the word lists and intent phrases don't cover (#3, #4, #5, #8, #9), and from two prompt-design slips (#11, #12).
 - The fixes are planned in decision 38; once made, the same conversation can be rerun to show the before and after.

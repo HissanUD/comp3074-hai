@@ -224,6 +224,13 @@ def route(user_input):
     has_name_trigger = any(text.find(trigger) != -1 for trigger in name_triggers)
     if not has_name_trigger:
         sim_scores = [0.0 if intents[i] == 'set_name' else score for i, score in enumerate(sim_scores)]
+    words = ' ' + ' '.join(word.strip(' ?!.,') for word in text.split()) + ' '
+    for guarded, guard_words in word_lists.intent_guard_words.items():
+        has_guard_word = any(words.find(' ' + word + ' ') != -1 for word in guard_words)
+        if guarded == 'outfit' and about_outfit:
+            has_guard_word = True
+        if not has_guard_word:
+            sim_scores = [0.0 if intents[i] == guarded else score for i, score in enumerate(sim_scores)]
     top_intent = rank_search(sim_scores)
     intent = match_intent(top_intent)
     if intent == 'outfit':
@@ -407,7 +414,7 @@ def normal_state(user_input,state):
         return delete_outfit_handler(user_input, state)
     reply = run_intent(intent, user_input)
     state['offer_count'] += 1
-    if state['offer_count'] >= 3 and not state['outfit_made'] and not reply.rstrip().endswith('?'):
+    if state['offer_count'] >= state['offer_gap'] and not state['outfit_made'] and not reply.rstrip().endswith('?'):
         reply = reply + "\nBot: " + offer_question 
         state['mode'] = Mode.OFFER
     return reply
@@ -423,6 +430,7 @@ def offer_state(user_input:str,state):
     if answer in word_lists.no_words or first_word in word_lists.no_words:
         state['mode'] = Mode.NORMAL
         state['offer_count'] = 0
+        state['offer_gap'] = 6
         return "Bot: No problem, can I help you with anything else?"
     found = outfit.find_details(user_input)
     if found or first_word in word_lists.yes_words:
@@ -907,7 +915,8 @@ def main():
         'offer_details': {},
         'listed': [],
         'delete_target': None,
-        'leave_from': None
+        'leave_from': None,
+        'offer_gap': 3
         }
     print(greeting_handler(""))
     print("Bot: " + offer_question)
@@ -933,6 +942,12 @@ def main():
                 print(reply)
             else:
                 print("Bot: Sorry, do you want to close the chat? Please answer yes or no.")
+            continue
+        if any(answer.find(word) != -1 for word in word_lists.wellbeing_words):
+            print("Bot: I'm sorry you're going through this. I'm only a wardrobe assistant, so I can't help with this, "
+                  "but you don't have to deal with it alone.\n"
+                  "Bot: In the UK you can call Samaritans free on 116 123 at any time, or NHS 111. "
+                  "In an emergency, call 999.")
             continue
         if answer in word_lists.leave_words:
             state['leave_from'] = state['mode']

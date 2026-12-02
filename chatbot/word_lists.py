@@ -219,7 +219,7 @@ skip_words = ['skip', 'skip it', 'skip this', 'skip this question', 'skip the qu
 # ---------------------------------------------------------------------------
 # Small talk
 # ---------------------------------------------------------------------------
-positive_mood_words = ['good', 'great', 'fine', 'well', 'happy', 'okay', 'ok', 'alright', 'amazing', 'excellent',
+positive_mood_words = ['good', 'great', 'fine', 'happy', 'okay', 'ok', 'alright', 'amazing', 'excellent',
                        'brilliant', 'awesome', 'fantastic', 'lovely', 'better']
 negative_mood_words = ['bad', 'tired', 'sad', 'stressed', 'awful', 'terrible', 'rough', 'exhausted', 'sick', 'ill',
                        'unwell', 'upset', 'down', 'worried', 'bored', 'lonely', 'rubbish', 'horrible']
@@ -260,3 +260,12 @@ leave_words = ['leave', 'i want to leave', 'i wanna leave', 'let me leave', 'lea
                'end chat', 'i want to go', 'i have to go', 'i need to go', 'gotta go']
 
 name_intro_words = ["i'm", 'im', 'i am', "it's", 'its', 'this is']
+
+wellbeing_words = ['mental help', 'mental health', 'depressed', 'depression', 'suicidal', 'suicide', 'kill myself',
+                   'self harm', 'self-harm', 'hurt myself', 'want to die', 'end my life', 'panic attack']
+
+intent_guard_words = {
+    'outfit': ['outfit', 'outfits', 'wear', 'wearing', 'clothes', 'clothing', 'dress', 'dressed', 'put on'],
+    'ask_name': ['name', 'who am i', 'call me', 'called'],
+    'small_talk_identity': ['you', 'your', 'yourself', "you're", 'u', 'ur']
+}
