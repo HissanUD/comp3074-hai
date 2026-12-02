@@ -53,8 +53,10 @@ Estimated time: about 2.5–3.5 hours in total.
 Read these before the outfit states: they show how every turn is sent to a state.
 
 `chatbot.py`
-- [ ] `offer_question`, `Mode`: the states, decision 34
-- [ ] `main`: the `state` dict and the dispatch on `state['mode']`
+- [ ] `offer_question`, `Mode`: the states, decision 34 (incl. `CONFIRM_LEAVE`, decision 38)
+- [ ] `is_yes`, `starts_with_no` (decision 38)
+- [ ] `main`: the `state` dict, the leave check and the close question, and the dispatch on `state['mode']`
+- [ ] `ask_for_name`: the name-introduction words and the re-ask (decision 38) (comment with stage 2's identity handlers if you prefer)
 - [ ] `normal_state`: the offer counter, decision 26
 - [ ] `offer_state`
 

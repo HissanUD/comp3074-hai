@@ -88,6 +88,7 @@ class Mode(Enum):
     CHOOSE_SWAP = 'choose swap'
     CHOOSE_DELETE = 'choose delete'
     CONFIRM_DELETE = 'confirm delete'
+    CONFIRM_LEAVE = 'confirm leave'
 
 
 # ---------------------------------------------------------------------------
@@ -167,7 +168,7 @@ def answer_question(top_doc):
         # The reply is read straight away, so it isn't routed as a new input.
         print(f"Bot: Is this what you mean? '{questions[top_doc[0]]}'")
         confirmation = input("You: ").strip().lower()
-        if confirmation in word_lists.yes_words:
+        if is_yes(confirmation.strip(' ?!.')):
             answer = f"Bot: {answers[top_doc[0]]}"
         else:
             answer = "Bot: Sorry about that. Could you try rewording your question?"
@@ -220,6 +221,9 @@ def route(user_input):
         return 'small_talk_mood'
     if has_mood_word and not has_name_word:
         sim_scores = [0.0 if intents[i] == 'set_name' else score for i, score in enumerate(sim_scores)]
+    has_name_trigger = any(text.find(trigger) != -1 for trigger in name_triggers)
+    if not has_name_trigger:
+        sim_scores = [0.0 if intents[i] == 'set_name' else score for i, score in enumerate(sim_scores)]
     top_intent = rank_search(sim_scores)
     intent = match_intent(top_intent)
     if intent == 'outfit':
@@ -228,7 +232,8 @@ def route(user_input):
     top_search = rank_search(qa_sim_scores)
     if top_search[1] >= top_intent[1] and top_intent[1] < 1.0:
         return 'question'
-    elif count_unknown_words(user_input) >= 2 and intent not in ['set_name', 'outfit', 'show_outfits', 'delete_outfit', 'small_talk_mood']:
+    elif count_unknown_words(user_input) >= 2 and intent not in ['set_name', 'outfit', 'show_outfits', 'delete_outfit',
+                                                                  'small_talk_mood', 'help']:
         return 'question'
     else:
         return intent
@@ -246,6 +251,7 @@ def set_name_handler(user_input:str):
             name = name.strip(" .,!?")
             break
     if name:
+        name = name[0].upper() + name[1:]
         database.save_user_name(name)
         return f"Bot: Nice to meet you, {name}!"
     else:
@@ -255,8 +261,19 @@ def ask_for_name(question:str):
     reply = input(f"{question}\nYou: ").strip()
     if any(trigger in reply.lower() for trigger in name_triggers):
         return set_name_handler(reply)
+    padded = ' ' + reply.lower() + ' '
+    intro_found = False
+    for intro in sorted(word_lists.name_intro_words, key=len, reverse=True):
+        position = padded.find(' ' + intro + ' ')
+        if position != -1:
+            reply = reply[position + len(intro):]
+            intro_found = True
+            break
+    if not intro_found and len(reply.split()) > 2:
+        reply = input("Bot: Sorry, what should I call you? Just your name is fine.\nYou: ").strip()
     name = reply.strip(" .,!?")
     if name:
+        name = name[0].upper() + name[1:]
         database.save_user_name(name)
         return f"Bot: Nice to meet you, {name}!"
     else:
@@ -367,7 +384,17 @@ def run_intent(intent, user_input):
 # ---------------------------------------------------------------------------
 # Dialogue states: normal and offer
 # ---------------------------------------------------------------------------
+def is_yes(answer):
+    text = answer.replace(',', '')
+    return any(text == phrase or text.find(phrase + ' ') == 0 for phrase in word_lists.yes_words)
+
+def starts_with_no(answer):
+    first_word = answer.split()[0].strip(',.!') if answer else ''
+    return answer in word_lists.no_words or first_word in word_lists.no_words
+
 def normal_state(user_input,state):
+    if starts_with_no(user_input.lower().strip(' ?!.')):
+        return "Bot: No problem! I'm here if you need anything else. Type \"exit\" whenever you want to leave."
     intent = route(user_input)
     if intent == 'outfit':
         found = outfit.find_details(user_input)
@@ -380,7 +407,7 @@ def normal_state(user_input,state):
         return delete_outfit_handler(user_input, state)
     reply = run_intent(intent, user_input)
     state['offer_count'] += 1
-    if state['offer_count'] == 3 and not state['outfit_made']:
+    if state['offer_count'] >= 3 and not state['outfit_made'] and not reply.rstrip().endswith('?'):
         reply = reply + "\nBot: " + offer_question 
         state['mode'] = Mode.OFFER
     return reply
@@ -487,7 +514,7 @@ def collecting_state(user_input:str, state):
         return run_intent(intent, user_input) + "\n" + outfit.question_for(asking, details)
     state['misses'] += 1
     if state['misses'] == 1:
-        return "Bot: Sorry, I didn't catch that.\n" + outfit.question_for(asking, details)
+        return "Bot: Sorry, I didn't catch that. (Say \"stop\" to cancel.)\n" + outfit.question_for(asking, details)
     elif state['misses'] == 2:
         return f"Bot: Sorry, I still didn't catch that. You can say {outfit.all_options(asking, details)}."
     return go_stuck(state)
@@ -510,7 +537,7 @@ def style_check_state(user_input:str, state):
     if found.get('dress_code') in suggested:
         details['dress_code'] = found['dress_code']
         return continue_outfit(state)
-    if answer in word_lists.yes_words or found.get('dress_code') == details['dress_code']:
+    if is_yes(answer) or found.get('dress_code') == details['dress_code']:
         details['style_confirmed'] = True
         return continue_outfit(state)
     if answer in word_lists.no_words:
@@ -547,6 +574,8 @@ def confirm_state(user_input:str, state):
     if found:
         fill_details(found, state)
         return continue_outfit(state)
+    if is_yes(answer):
+        return suggest_outfit(state)
     state['misses'] += 1
     if state['misses'] < 3:
         return "Bot: Sorry, is that right? Please answer yes or no.\n" + confirmation
@@ -657,6 +686,8 @@ def happy_state(user_input:str, state):
         state['swap_options'] = options
         state['misses'] = 0
         return outfit.swap_list(slot, chosen[slot], options)
+    if is_yes(answer):
+        return save_outfit(state, "Bot: Great, I've saved this outfit for you.")
     state['misses'] += 1
     if state['misses'] < 3:
         return "Bot: Sorry, I didn't catch that. Happy with this outfit? Say yes, or tell me what to swap, e.g. the shoes."
@@ -799,7 +830,7 @@ def confirm_delete_state(user_input:str, state):
         return keep_outfits(state, "Bot: No problem, I've kept it.")
     if answer in word_lists.help_words:
         return "Bot: Say yes to delete it, or no to keep it."
-    if answer in word_lists.yes_words:
+    if is_yes(answer):
         database.delete_outfit(saved['id'])
         return keep_outfits(state, f"Bot: Done, I've deleted outfit {number}.")
     state['misses'] += 1
@@ -821,7 +852,7 @@ def stuck_state(user_input:str, state):
     if answer in word_lists.help_words:
         return ("Bot: Say skip and I'll go with what's suggested, say stop to leave the outfit, "
                 "or just answer the question.\n" + stuck_question(state))
-    if answer in word_lists.skip_words or answer in word_lists.yes_words:
+    if answer in word_lists.skip_words or is_yes(answer):
         state['misses'] = 0
         if origin == Mode.CONFIRM or origin == Mode.WHICH_DETAIL:
             state['mode'] = Mode.CONFIRM
@@ -875,7 +906,8 @@ def main():
         'stuck_from': None,
         'offer_details': {},
         'listed': [],
-        'delete_target': None
+        'delete_target': None,
+        'leave_from': None
         }
     print(greeting_handler(""))
     print("Bot: " + offer_question)
@@ -888,6 +920,25 @@ def main():
         if user_input.lower() == 'exit':
             print('Bot: Goodbye!')
             break
+        answer = user_input.lower().strip(' ?!.')
+        if state['mode'] == Mode.CONFIRM_LEAVE:
+            if is_yes(answer):
+                print('Bot: Goodbye!')
+                break
+            elif starts_with_no(answer):
+                state['mode'] = state['leave_from']
+                reply = "Bot: No problem, let's carry on."
+                if state['mode'] == Mode.COLLECTING:
+                    reply = reply + "\n" + outfit.question_for(state['asking'], state['details'])
+                print(reply)
+            else:
+                print("Bot: Sorry, do you want to close the chat? Please answer yes or no.")
+            continue
+        if answer in word_lists.leave_words:
+            state['leave_from'] = state['mode']
+            state['mode'] = Mode.CONFIRM_LEAVE
+            print("Bot: Do you want to close the chat?")
+            continue
         if state['mode'] == Mode.NORMAL:
             print(normal_state(user_input,state))
         elif state['mode'] == Mode.OFFER:

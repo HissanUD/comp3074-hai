@@ -2,7 +2,8 @@
 # Yes and no
 # ---------------------------------------------------------------------------
 yes_words = ['yes', 'y', 'yeah', 'yep', 'yup', 'ya', 'sure', 'correct',
-             'right', 'ok', 'okay', 'yes please']
+             'right', 'ok', 'okay', 'yes please', 'looks good', 'looks great', 'perfect', 'love it', 'great',
+             'good', 'nice', 'sounds good', 'happy', 'all good', 'that works', 'cool']
 no_words = ['no', 'n', 'nope', 'nah', 'no thanks', 'no thank you', 'not now', 'not right now', 'maybe later', 'later', 'not today', "i'm good", 'im good', "i'm fine", 'im fine', 'no need', 'skip']
 
 
@@ -17,6 +18,8 @@ weather_words = {
     'hot' : 'warm',
     'sunny' : 'warm',
     'warm' : 'warm',
+    'warmish' : 'warm',
+    'hottish' : 'warm',
     'nice' : 'mild',
     'fresh' : 'mild',
     'mild' : 'mild',
@@ -24,6 +27,8 @@ weather_words = {
     'cool' : 'cold',
     'nippy' : 'cold',
     'cold' : 'cold',
+    'coldish' : 'cold',
+    'chillyish' : 'cold',
     'very cold' : 'very cold',
     'freezing' : 'very cold',
     'freeze' : 'very cold',
@@ -36,6 +41,15 @@ occasion_words = {
     'errand' : 'everyday',
     'shopping' : 'everyday',
     'shop' : 'everyday',
+    'outside' : 'everyday',
+    'go out' : 'everyday',
+    'day out' : 'everyday',
+    'walk' : 'everyday',
+    'town' : 'everyday',
+    'uni' : 'everyday',
+    'university' : 'everyday',
+    'class' : 'everyday',
+    'college' : 'everyday',
     'work' : 'work',
     'office' : 'work',
     'workplace' : 'work',
@@ -240,3 +254,9 @@ small_talk_replies = {
     'small_talk_weather': ["Bot: I can't check the weather, but tell me what it's like and I'll plan an outfit for it, e.g. \"an outfit for a cold day\".",
                            "Bot: I don't have a forecast, sorry{name}! If you tell me the weather, I can pick something to wear for it."]
 }
+
+leave_words = ['leave', 'i want to leave', 'i wanna leave', 'let me leave', 'leave me', 'leave me alone', 'go away',
+               'i quit', "i'm done", 'im done', 'i am done', 'close', 'close the chat', 'close chat', 'end the chat',
+               'end chat', 'i want to go', 'i have to go', 'i need to go', 'gotta go']
+
+name_intro_words = ["i'm", 'im', 'i am', "it's", 'its', 'this is']
