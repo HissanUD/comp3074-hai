@@ -10,15 +10,32 @@ labels = ['greeting', 'set_name', 'ask_name', 'help', 'outfit', 'show_outfits', 
           'small_talk', 'small_talk_thanks', 'small_talk_identity', 'small_talk_mood', 'small_talk_bye',
           'small_talk_compliment', 'small_talk_weather', 'question']
 
-# TODO 1: read evaluation/routing_test.csv with csv.DictReader into two lists, inputs and expected
-#         (the file is at f"{this_path}/../evaluation/routing_test.csv")
+inputs = []
+expected = []
+with open(f"{this_path}/../evaluation/routing_test.csv", newline='', encoding='UTF-8') as csv_file:
+    reader = csv.DictReader(csv_file)
+    for row in reader:
+        inputs.append(row['input'])
+        expected.append(row['expected'])
 
-# TODO 2: predicted = route() for every input
+predicted = [chatbot.route(text) for text in inputs]
 
-# TODO 3: print accuracy_score, f1_score (average='macro'), classification_report (zero_division=0)
-#         and confusion_matrix (labels=labels)
+print("Routing (similarity-based intent matching)")
+print(f"Accuracy: {accuracy_score(expected, predicted):.3f}")
+print(f"Macro F1: {f1_score(expected, predicted, average='macro', zero_division=0):.3f}")
+print(classification_report(expected, predicted, labels=labels, zero_division=0))
+print("Confusion matrix (rows = expected, columns = predicted, in the order of labels):")
+print(confusion_matrix(expected, predicted, labels=labels))
 
-# TODO 4: baseline: DummyClassifier(strategy='most_frequent') fitted on chatbot.intents,
-#         then predict one per test input and print its accuracy and macro F1
+baseline = DummyClassifier(strategy='most_frequent')
+baseline.fit([[0]] * len(chatbot.intents), chatbot.intents)
+baseline_predicted = baseline.predict([[0]] * len(inputs))
+print("\nBaseline (DummyClassifier, always predicts the most frequent intent in intents.csv:",
+      baseline_predicted[0] + ")")
+print(f"Accuracy: {accuracy_score(expected, baseline_predicted):.3f}")
+print(f"Macro F1: {f1_score(expected, baseline_predicted, average='macro', zero_division=0):.3f}")
 
-# TODO 5: print every misrouted input with its expected and predicted intent
+print("\nMisrouted inputs:")
+for text, wanted, got in zip(inputs, expected, predicted):
+    if wanted != got:
+        print(f"  '{text}': expected {wanted}, got {got}")

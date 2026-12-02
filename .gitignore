@@ -20,3 +20,7 @@ chatbot/user_data
 
 # Local tool settings
 .claude/
+
+# Tester packages (built zips) and the launcher's environment
+dist/
+.venv-chatbot/

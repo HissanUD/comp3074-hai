@@ -1,0 +1,26 @@
+Wardrobe chatbot: how to run it on a Mac
+=========================================
+
+1. Install Python (once)
+   - Go to https://www.python.org/downloads/ and install the latest Python 3.
+   - If you already have Python 3.9 or newer, skip this step.
+
+2. Unzip the folder you were sent, anywhere (e.g. Desktop).
+
+3. Start the chatbot
+   - Open the folder and RIGHT-click (or Control-click) "start.command", then choose "Open".
+   - macOS will warn that it's from an unidentified developer: click "Open" again.
+     (You only need to right-click the first time; after that a double-click works.)
+   - The first run sets everything up, which takes a few minutes and needs internet.
+     Later runs start straight away.
+
+4. Chat
+   - Type your messages and press Enter.
+   - Type "help" at any time to see what the chatbot can do.
+   - Type "exit" to close it.
+
+If something goes wrong
+   - "Python 3.9 or newer is needed": do step 1, then try again.
+   - "Setup failed": check your internet connection and run start.command again.
+   - Nothing happens on double-click: open the Terminal app, type  bash  followed by a space,
+     drag start.command into the Terminal window, and press Enter.
