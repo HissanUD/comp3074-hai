@@ -28,26 +28,27 @@ Estimated time: about 2.5–3.5 hours in total.
 
 ## Stage 2: intent routing and the simple handlers (~25 min)
 `chatbot.py`
-- [ ] `process_intent`, `search_intents`, `match_intent`, `count_unknown_words`
+- [x] `process_intent`, `search_intents`, `match_intent`, `count_unknown_words`
+- [x] `route`: fully commented (core, keyword rules and guards all done together on 4 Dec)
 - [ ] `route`: comment the core first (similarity → QA comparison → unknown words), decision 17. The extra rules at the top (delete words, mood, exact match) are explained in stages 3 and 8, so come back to them then
-- [ ] `set_name_handler`, `ask_for_name`, `ask_name_handler`, `greeting_handler`: identity
-- [ ] `help_handler`, `question_handler`
-- [ ] `run_intent`
+- [x] `set_name_handler`, `ask_for_name`, `ask_name_handler`, `greeting_handler`: identity
+- [x] `help_handler`, `question_handler`
+- [x] `run_intent`
 
 ## Stage 3: small talk (~15 min)
 `word_lists.py`
-- [ ] `positive_mood_words`, `negative_mood_words`, `mood_negations`, `name_words`, `mood_starts`, `small_talk_intents`, `small_talk_replies`
+- [x] `positive_mood_words`, `negative_mood_words`, `mood_negations`, `name_words`, `mood_starts`, `small_talk_intents`, `small_talk_replies`
 
 `chatbot.py`
-- [ ] `find_mood`: negation, Lecture 13
-- [ ] `small_talk_handler`
-- [ ] back in `route`: the mood rules (no renaming without a name word; a mood statement is mood) and the exact-match rule. Decision 18 "Changed (28 Nov)"
+- [x] `find_mood`: negation, Lecture 13
+- [x] `small_talk_handler`
+- [x] back in `route`: the mood rules (no renaming without a name word; a mood statement is mood) and the exact-match rule. Decision 18 "Changed (28 Nov)" (done with `route` in stage 2)
 
 ## Stage 4: storage (~15 min)
 `database.py`
-- [ ] `this_path`, `create_tables`: the table design, decision 33
-- [ ] `load_catalogue`, `load_fixed_outfits`, `setup_database`
-- [ ] `get_user_name`, `save_user_name`, `get_clothing_preference`, `save_clothing_preference`
+- [x] `this_path`, `create_tables`: the table design, decision 33
+- [x] `load_catalogue`, `load_fixed_outfits`, `setup_database`
+- [x] `get_user_name`, `save_user_name`, `get_clothing_preference`, `save_clothing_preference`
 
 ## Stage 5: the dialogue skeleton (~15 min)
 Read these before the outfit states: they show how every turn is sent to a state.

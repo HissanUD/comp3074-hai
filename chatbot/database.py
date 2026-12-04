@@ -10,15 +10,20 @@ from collections import defaultdict
 # ---------------------------------------------------------------------------
 # Database location
 # ---------------------------------------------------------------------------
+# The folder this file is in, so the database is always at chatbot/user_data/database.db wherever the bot is run from.
 this_path = os.path.dirname(__file__)
 
 # ---------------------------------------------------------------------------
 # Tables
 # ---------------------------------------------------------------------------
+# Used by every function in this file: creates the user_data folder and every table if they don't exist yet,
+# so it's safe to call before any read or write.
 def create_tables():
     os.makedirs(f'{this_path}/user_data', exist_ok=True)
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
     cursor = connection.cursor()
+    # The catalogue: one row per item. Dress codes and weathers are in their own link tables (one row per
+    # item and value), because an item can suit several of each.
     cursor.execute(
         '''CREATE TABLE IF NOT EXISTS items
         (
@@ -43,6 +48,7 @@ def create_tables():
             weather_level TEXT NOT NULL               
             )'''
         )
+    # The wedding, funeral and graduation outfits, in a menswear and a womenswear version.
     cursor.execute(
         '''CREATE TABLE IF NOT EXISTS fixed_outfits
         (
@@ -53,6 +59,7 @@ def create_tables():
             clothing TEXT NOT NULL
             )'''
         )
+    # The user: one row with the name (empty if the preference was saved first) and the clothing preference.
     cursor.execute(
         '''CREATE TABLE IF NOT EXISTS user
         (
@@ -61,6 +68,7 @@ def create_tables():
             clothing_preference TEXT            
             )'''
         )
+    # Saved outfits: one row per outfit, and one row per item in saved_outfit_items, linked by outfit_id.
     cursor.execute(
         '''CREATE TABLE IF NOT EXISTS saved_outfits
         (
@@ -77,6 +85,7 @@ def create_tables():
             item TEXT NOT NULL               
             )'''
         )
+    # A score per item type, for learning likes and dislikes later. Not written to yet.
     cursor.execute(
         '''CREATE TABLE IF NOT EXISTS profile
         (
@@ -90,10 +99,12 @@ def create_tables():
 # ---------------------------------------------------------------------------
 # Loading the CSVs
 # ---------------------------------------------------------------------------
+# Used by setup_database(): fills the catalogue tables from data/catalogue.csv at every start.
 def load_catalogue():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
     cursor = connection.cursor()
+    # The catalogue tables are emptied first, so they're rebuilt fresh from the CSV and rows are never duplicated.
     cursor.execute(
             '''DELETE FROM ITEM_DRESS_CODE
             '''
@@ -108,12 +119,14 @@ def load_catalogue():
             )
     with open(f'{this_path}/data/catalogue.csv', newline='', encoding='UTF-8') as csv_file:
         reader= csv.DictReader(csv_file)
+        # The row number is used as the item's id.
         for item_id, row in enumerate(reader):
             cursor.execute(
                 '''INSERT INTO ITEMS VALUES (?, ?, ?, ?, ?)
                 ''',
                 (item_id, row['name'], row['type'], row['colour'], row['clothing'])
             )
+            # A cell like "casual|smart casual" holds several values; each becomes its own row in the link table.
             for code in row['dress_codes'].split('|'):
                 cursor.execute(
                     '''INSERT INTO ITEM_DRESS_CODE VALUES (?, ?)
@@ -130,16 +143,16 @@ def load_catalogue():
     connection.close()
 
 
+# Used by setup_database(): fills the fixed_outfits table from data/fixed_outfits.csv at every start.
 def load_fixed_outfits():
-    os.makedirs(f'{this_path}/user_data', exist_ok=True)
+    create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
     cursor = connection.cursor()
+    # The table is emptied first, so it's rebuilt fresh from the CSV and rows are never duplicated.
     cursor.execute(
-            '''DROP TABLE IF EXISTS FIXED_OUTFITS
+            '''DELETE FROM FIXED_OUTFITS
             '''
         )
-    connection.commit()
-    create_tables()
     with open(f'{this_path}/data/fixed_outfits.csv', newline='', encoding='UTF-8') as csv_file:
         reader = csv.DictReader(csv_file)
         for row_id, row in enumerate(reader):
@@ -152,6 +165,7 @@ def load_fixed_outfits():
     connection.close()
 
 
+# Used by main() at start-up: loads the catalogue and the fixed outfits from their CSV files.
 def setup_database():
     load_catalogue()
     load_fixed_outfits()
@@ -160,6 +174,7 @@ def setup_database():
 # ---------------------------------------------------------------------------
 # The user: name and clothing preference
 # ---------------------------------------------------------------------------
+# Used by the identity, help and small talk handlers: returns the saved name, or None if there isn't one yet.
 def get_user_name():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -176,6 +191,7 @@ def get_user_name():
         return None
 
 
+# Used by set_name_handler() and ask_for_name(): saves the user's name.
 def save_user_name(name):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -185,6 +201,8 @@ def save_user_name(name):
             '''
         )
     row = cursor.fetchone()
+    # The name and the preference share one row: insert it the first time, otherwise update only the name,
+    # so the saved preference isn't lost.
     if row is None:
         cursor.execute(
                 '''INSERT INTO USER (ID, NAME) VALUES (1, ?)
@@ -200,6 +218,7 @@ def save_user_name(name):
     connection.commit()
     connection.close()
 
+# Used by the outfit task: returns the saved clothing preference, or None if there isn't one yet.
 def get_clothing_preference():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -216,6 +235,7 @@ def get_clothing_preference():
         return None
 
 
+# Used by fill_details(): saves the clothing preference, so the bot remembers it next time.
 def save_clothing_preference(preference):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -225,6 +245,7 @@ def save_clothing_preference(preference):
             '''
         )
     row = cursor.fetchone()
+    # Same as save_user_name(): insert the row the first time, otherwise update only the preference.
     if row is None:
         cursor.execute(
                 '''INSERT INTO USER (ID, CLOTHING_PREFERENCE) VALUES (1, ?)

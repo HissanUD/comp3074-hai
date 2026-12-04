@@ -180,19 +180,30 @@ def answer_question(top_doc):
 # ---------------------------------------------------------------------------
 # Intent matching and routing
 # ---------------------------------------------------------------------------
+
+# Used by search_intents(): returns the input as a count vector, so it can be compared with the intent phrases' vectors.
 def process_intent(q):
     q_arr = [q]
+    # intent_vectorizer runs preprocess_intent() on the input, because of this stop words are kept.
+    # The counts aren't TF-IDF weighted, as the intent phrases are short.
     matrix = intent_vectorizer.transform(q_arr).toarray()
     return matrix[0]
 
+# Used by route(): runs process_intent to get the count vector and gets the cosine similarity between the input
+# and all the intent phrases, then returns a list with all the similarity scores.
 def search_intents(q):
     search = process_intent(q)
+    # If none of the input's words are in the intent vocabulary, the vector is all zeros and cosine would
+    # divide by zero, so every phrase scores 0 instead.
     if not search.any():
         return [0.0]*len(intents)
     else:
         similarity_scores = [1-spatial.distance.cosine(search,doc) if doc.any() else 0.0 for doc in intents_matrix]
         return similarity_scores
 
+# Used by route(): top_doc is the (index, score) of the most similar phrase from the intents.csv dataset
+# to the user input. If the score is at or above the intent threshold, the function looks up the intent
+# for that phrase; if not, it returns 'question', so the input goes to QA.
 def match_intent(top_doc):
     intent = ""
     if top_doc[1]>=intent_threshold:
@@ -201,47 +212,74 @@ def match_intent(top_doc):
         return 'question'
     return intent
 
+# Used by route(): takes the user input, preprocesses it using the intent version, and then makes a list
+# of the tokens that are not in the intent vocabulary and returns how many there are. Many unknown words
+# suggest the input is a factual question rather than an intent, so route() sends inputs with 2 or more to QA.
 def count_unknown_words(user_input):
     tokens = preprocessing.preprocess_intent(user_input)
     unknown = [token for token in tokens if token not in intent_vectorizer.vocabulary_]
     return len(unknown)
 
+
+# Used by normal_state(), offer_state() and collecting_state(): takes the user input and decides which intent it's
+# for. First it uses keyword rules to switch off the intents that can't apply (their similarity scores go to 0.0),
+# then the best remaining phrase is turned into an intent and compared with the QA dataset.
 def route(user_input):
+    # First runs search_intents() to get the intent similarity scores, then lowercases the input.
     sim_scores = search_intents(user_input)
     text = user_input.lower()
+    # Checks if it contains any words that might imply the user wants to delete an outfit and the word outfit,
+    # if it passes both checks it will return 'delete_outfit'. If there are no delete words, it changes the sim
+    # scores for the intent delete_outfit to 0.0 and leaves the other scores the same.
     has_delete_word = any(text.find(word) != -1 for word in word_lists.delete_words)
     if has_delete_word and text.find('outfit') != -1:
         return 'delete_outfit'
     if not has_delete_word:
         sim_scores = [0.0 if intents[i] == 'delete_outfit' else score for i, score in enumerate(sim_scores)]
+    # Checks if the input contains any word that might imply the user wants to tell or change their name, then does
+    # the same but with words implying the user wants to talk about their mood, and if the prompt is about an outfit
+    # (an outfit word or an outfit detail). If the input is a mood statement about the user ("I am tired") with no
+    # name word and nothing about an outfit, it returns 'small_talk_mood'.
     has_name_word = any(text.find(word) != -1 for word in word_lists.name_words)
     has_mood_word = find_mood(user_input) != 'mood_neutral'
     about_outfit = text.find('outfit') != -1 or text.find('wear') != -1 or bool(outfit.find_details(user_input))
     if has_mood_word and not has_name_word and not about_outfit and any(text.strip().find(start) == 0 for start in word_lists.mood_starts):
         return 'small_talk_mood'
-    if has_mood_word and not has_name_word:
-        sim_scores = [0.0 if intents[i] == 'set_name' else score for i, score in enumerate(sim_scores)]
+    # Unless the input contains a name trigger phrase ("call me", "my name is"...), it switches the set_name
+    # scores to 0, so something like "I am tired" cannot rename the user.
     has_name_trigger = any(text.find(trigger) != -1 for trigger in name_triggers)
     if not has_name_trigger:
         sim_scores = [0.0 if intents[i] == 'set_name' else score for i, score in enumerate(sim_scores)]
+    # The input's words without punctuation, with a space at each end, so the guard check below only
+    # matches whole words (" you " is found in " who are you ", but " u " isn't found in " who is a uruguayan ").
     words = ' ' + ' '.join(word.strip(' ?!.,') for word in text.split()) + ' '
+    # Intent guards: each intent in intent_guard_words needs at least one of its words in the input
+    # (e.g. ask_name needs "name"), or its phrases score 0. This stops matches on function words alone, like
+    # "who is a singer" matching "who am i". An outfit request also passes if it contains an outfit detail.
     for guarded, guard_words in word_lists.intent_guard_words.items():
         has_guard_word = any(words.find(' ' + word + ' ') != -1 for word in guard_words)
         if guarded == 'outfit' and about_outfit:
             has_guard_word = True
         if not has_guard_word:
             sim_scores = [0.0 if intents[i] == guarded else score for i, score in enumerate(sim_scores)]
+    # Finally, the best remaining phrase is turned into an intent by match_intent(). An outfit request is returned
+    # straight away, so it beats QA.
     top_intent = rank_search(sim_scores)
     intent = match_intent(top_intent)
     if intent == 'outfit':
         return 'outfit'
+    # Otherwise the input is compared with the QA dataset: if the best QA question scores at least as high as the
+    # best intent phrase, it's a question, unless the intent match was exact (1.0).
     qa_sim_scores = search_docs(user_input)
     top_search = rank_search(qa_sim_scores)
     if top_search[1] >= top_intent[1] and top_intent[1] < 1.0:
         return 'question'
+    # It's also a question if it has 2 or more unknown words, except for intents whose inputs naturally contain
+    # unknown words (names, filters, moods, long help requests).
     elif count_unknown_words(user_input) >= 2 and intent not in ['set_name', 'outfit', 'show_outfits', 'delete_outfit',
                                                                   'small_talk_mood', 'help']:
         return 'question'
+    # If none of these apply, the matched intent is returned.
     else:
         return intent
 
@@ -249,8 +287,12 @@ def route(user_input):
 # ---------------------------------------------------------------------------
 # Handlers: identity
 # ---------------------------------------------------------------------------
+# Used by run_intent() and ask_for_name(): finds the name in a name statement ("call me Sam", "my name is Sam"),
+# saves it and greets the user with it. If no name follows the trigger phrase, it asks for the name instead.
 def set_name_handler(user_input:str):
     name = ""
+    # The name is everything after the trigger phrase. The triggers are sorted longest first, so
+    # "you can call me Sam" is cut after "you can call me", not after "call me".
     for trigger in name_triggers:
         pos = user_input.lower().find(trigger)
         if pos != -1:
@@ -258,16 +300,22 @@ def set_name_handler(user_input:str):
             name = name.strip(" .,!?")
             break
     if name:
+        # Only the first letter is capitalised, so "bob" becomes "Bob" but "McLean" stays as it is.
         name = name[0].upper() + name[1:]
         database.save_user_name(name)
         return f"Bot: Nice to meet you, {name}!"
     else:
         return "Bot: Sorry, I didn't catch your name. What should I call you?"
 
+# Used by ask_name_handler() and greeting_handler(): asks the user for their name and reads the reply straight
+# away, then saves the name. The reply can be just a name ("Sam"), a name statement ("call me Sam") or a
+# sentence with an introduction ("hi mate, I'm Sam").
 def ask_for_name(question:str):
     reply = input(f"{question}\nYou: ").strip()
     if any(trigger in reply.lower() for trigger in name_triggers):
         return set_name_handler(reply)
+    # Looks for an introduction ("i'm", "i am", "it's", "this is"...) and keeps only the words after it, so
+    # "Hi mate im Bob" gives "Bob". Spaces around the reply make it match whole words only.
     padded = ' ' + reply.lower() + ' '
     intro_found = False
     for intro in sorted(word_lists.name_intro_words, key=len, reverse=True):
@@ -276,6 +324,8 @@ def ask_for_name(question:str):
             reply = reply[position + len(intro):]
             intro_found = True
             break
+    # A longer reply with no introduction probably isn't just a name, so the bot asks once more
+    # instead of saving a whole sentence as the name.
     if not intro_found and len(reply.split()) > 2:
         reply = input("Bot: Sorry, what should I call you? Just your name is fine.\nYou: ").strip()
     name = reply.strip(" .,!?")
@@ -286,6 +336,7 @@ def ask_for_name(question:str):
     else:
         return "Bot: No problem! You can tell me later by saying \"call me ...\"."
 
+# Used by run_intent(): tells the user their saved name, or asks for it if the bot doesn't know it yet.
 def ask_name_handler(user_input:str):
     name = database.get_user_name()
     if name:
@@ -293,6 +344,7 @@ def ask_name_handler(user_input:str):
     else:
         return ask_for_name("Bot: I don't know your name yet. What should I call you?")
 
+# Used by run_intent() and main() at start-up: greets a returning user by name, or asks a new user for theirs.
 def greeting_handler(user_input:str):
     name = database.get_user_name()
     if name:
@@ -302,20 +354,27 @@ def greeting_handler(user_input:str):
 # ---------------------------------------------------------------------------
 # Handlers: small talk
 # ---------------------------------------------------------------------------
+# Used by route() and small_talk_handler(): finds the first mood word in the input and returns 'mood_positive',
+# 'mood_negative', or 'mood_neutral' if there is no mood word.
 def find_mood(user_input:str):
+    # The words aren't lemmatised, because the lemmatiser turns "exhausted" into "exhaust" and "bored" into "bore".
     tokens = preprocessing.word_tokenize(user_input.lower())
     for position, token in enumerate(tokens):
         if token in word_lists.positive_mood_words or token in word_lists.negative_mood_words:
             positive = token in word_lists.positive_mood_words
+            # A negation up to 2 words before the mood word flips it ("not good", "not feeling great", "not bad").
             before = tokens[max(0, position - 2):position]
             if any(word in word_lists.mood_negations for word in before):
                 positive = not positive
             return 'mood_positive' if positive else 'mood_negative'
     return 'mood_neutral'
 
+# Used by run_intent(): picks a random reply for any small talk intent and fills in the user's name.
 def small_talk_handler(intent:str, user_input:str):
     name = database.get_user_name()
+    # What goes in the reply's {name} gap: ", Bob" if the name is known, otherwise nothing.
     name_part = f", {name}" if name else ""
+    # For the mood intent, find_mood() chooses the positive, negative or neutral replies.
     topic = find_mood(user_input) if intent == 'small_talk_mood' else intent
     reply = random.choice(word_lists.small_talk_replies[topic])
     return reply.format(name=name_part)
@@ -323,6 +382,8 @@ def small_talk_handler(intent:str, user_input:str):
 # ---------------------------------------------------------------------------
 # Handlers: help and questions
 # ---------------------------------------------------------------------------
+# Used by run_intent(): lists everything the bot can do, each with an example the user can copy, and uses the
+# name if it's known.
 def help_handler(user_input:str):
     name = database.get_user_name()
     opening = f"Here's what I can do, {name}:" if name else "Here's what I can do:"
@@ -336,6 +397,8 @@ def help_handler(user_input:str):
             "  - Have a chat, e.g. \"How are you?\"\n"
             "  - Type \"help\" at any time to see this again, or \"exit\" to leave.")
 
+# Used by run_intent(): finds the most similar question in the QA dataset and replies based on how confident
+# the match is (answer_question()).
 def question_handler(user_input:str):
     top_doc = rank_search(search_docs(user_input))
     return answer_question(top_doc)
@@ -374,6 +437,9 @@ def continue_outfit(state):
 # ---------------------------------------------------------------------------
 # Running an intent
 # ---------------------------------------------------------------------------
+# Used by normal_state() and collecting_state(): sends a non-outfit intent to its handler and returns the reply.
+# It's kept separate from normal_state(), so the outfit task can answer a side request ("what's my name?")
+# without running the outfit offer counter. Anything that isn't a known intent is a question for QA.
 def run_intent(intent, user_input):
     if intent == 'greeting':
         return greeting_handler(user_input)

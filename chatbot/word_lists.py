@@ -219,17 +219,25 @@ skip_words = ['skip', 'skip it', 'skip this', 'skip this question', 'skip the qu
 # ---------------------------------------------------------------------------
 # Small talk
 # ---------------------------------------------------------------------------
+# Used by find_mood(): words that show a good or a bad mood. "well" isn't a positive word, because it's often
+# a filler ("well, I have a question").
 positive_mood_words = ['good', 'great', 'fine', 'happy', 'okay', 'ok', 'alright', 'amazing', 'excellent',
                        'brilliant', 'awesome', 'fantastic', 'lovely', 'better']
 negative_mood_words = ['bad', 'tired', 'sad', 'stressed', 'awful', 'terrible', 'rough', 'exhausted', 'sick', 'ill',
                        'unwell', 'upset', 'down', 'worried', 'bored', 'lonely', 'rubbish', 'horrible']
+# Used by find_mood(): one of these up to 2 words before a mood word flips the mood ("not good", "not bad").
 mood_negations = ['not', "n't", 'no']
+# Used by route(): a mood word together with one of these is about the user's name, not their mood.
 name_words = ['name', 'call', 'go by']
+# Used by route(): how a statement about the user's own mood starts ("I am tired"), which goes straight to mood.
 mood_starts = ['i am', "i'm", 'im ', 'i feel', 'feeling', 'i was', "i've been", 'ive been', 'i have been']
 
+# Used by run_intent(): all the small talk intents, which all go to small_talk_handler().
 small_talk_intents = ['small_talk', 'small_talk_thanks', 'small_talk_identity', 'small_talk_mood',
                       'small_talk_bye', 'small_talk_compliment', 'small_talk_weather']
 
+# Used by small_talk_handler(): 2-3 replies per topic, one picked at random; {name} is replaced by the user's name.
+# The mood intent has three lists (positive, negative, neutral), chosen by find_mood().
 small_talk_replies = {
     'small_talk': ["Bot: I'm doing well, thanks for asking{name}! How about you?",
                    "Bot: All good here, thanks{name}! How are you doing?",
