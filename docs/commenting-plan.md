@@ -54,13 +54,13 @@ Estimated time: about 2.5–3.5 hours in total.
 Read these before the outfit states: they show how every turn is sent to a state.
 
 `chatbot.py`
-- [ ] `offer_question`, `Mode`: the states, decision 34 (incl. `CONFIRM_LEAVE`, decision 38)
-- [ ] `is_yes`, `starts_with_no` (decision 38)
-- [ ] `main`: the `state` dict (incl. `offer_gap`), the wellbeing check, the leave check and the close question, and the dispatch on `state['mode']`
-- [ ] back in `route`: the intent guards (`intent_guard_words`, decision 38)
-- [ ] `ask_for_name`: the name-introduction words and the re-ask (decision 38) (comment with stage 2's identity handlers if you prefer)
-- [ ] `normal_state`: the offer counter, decision 26
-- [ ] `offer_state`
+- [x] `offer_question`, `Mode`: the states, decision 34 (incl. `CONFIRM_LEAVE`, decision 38)
+- [x] `is_yes`, `starts_with_no` (decision 38)
+- [x] `main`: the `state` dict (incl. `offer_gap`), the wellbeing check, the leave check and the close question, and the dispatch on `state['mode']`
+- [x] back in `route`: the intent guards (`intent_guard_words`, decision 38) (done with `route` in stage 2)
+- [x] `ask_for_name`: the name-introduction words and the re-ask (decision 38) (done in stage 2)
+- [x] `normal_state`: the offer counter, decision 26
+- [x] `offer_state`
 
 ## Stage 6: collecting the details (~30 min)
 `word_lists.py`

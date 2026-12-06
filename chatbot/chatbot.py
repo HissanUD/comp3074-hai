@@ -76,6 +76,8 @@ name_triggers.sort(key=len, reverse=True)
 # ---------------------------------------------------------------------------
 # Dialogue state names
 # ---------------------------------------------------------------------------
+# Every state the conversation can be in. state['mode'] always holds one of these, and main() uses it to send
+# each input to the right state function. An Enum, so a typo in a state name raises an error straight away.
 class Mode(Enum):
     NORMAL = 'normal'
     OFFER = 'offer'
@@ -221,6 +223,16 @@ def count_unknown_words(user_input):
     return len(unknown)
 
 
+# Used by route(): sets the similarity score of every phrase of one intent to 0.0, so that intent can't be chosen.
+def switch_off(intent_name, sim_scores):
+    new_scores = []
+    for i, score in enumerate(sim_scores):
+        if intents[i] == intent_name:
+            new_scores.append(0.0)
+        else:
+            new_scores.append(score)
+    return new_scores
+
 # Used by normal_state(), offer_state() and collecting_state(): takes the user input and decides which intent it's
 # for. First it uses keyword rules to switch off the intents that can't apply (their similarity scores go to 0.0),
 # then the best remaining phrase is turned into an intent and compared with the QA dataset.
@@ -235,24 +247,27 @@ def route(user_input):
     if has_delete_word and text.find('outfit') != -1:
         return 'delete_outfit'
     if not has_delete_word:
-        sim_scores = [0.0 if intents[i] == 'delete_outfit' else score for i, score in enumerate(sim_scores)]
+        sim_scores = switch_off('delete_outfit', sim_scores)
     # Checks if the input contains any word that might imply the user wants to tell or change their name, then does
     # the same but with words implying the user wants to talk about their mood, and if the prompt is about an outfit
     # (an outfit word or an outfit detail). If the input is a mood statement about the user ("I am tired") with no
     # name word and nothing about an outfit, it returns 'small_talk_mood'.
     has_name_word = any(text.find(word) != -1 for word in word_lists.name_words)
     has_mood_word = find_mood(user_input) != 'mood_neutral'
-    about_outfit = text.find('outfit') != -1 or text.find('wear') != -1 or bool(outfit.find_details(user_input))
-    if has_mood_word and not has_name_word and not about_outfit and any(text.strip().find(start) == 0 for start in word_lists.mood_starts):
+    has_outfit_word = text.find('outfit') != -1 or text.find('wear') != -1
+    about_outfit = has_outfit_word or outfit.find_details(user_input) != {}
+    starts_like_mood = any(text.strip().find(start) == 0 for start in word_lists.mood_starts)
+    if has_mood_word and starts_like_mood and not has_name_word and not about_outfit:
         return 'small_talk_mood'
     # Unless the input contains a name trigger phrase ("call me", "my name is"...), it switches the set_name
     # scores to 0, so something like "I am tired" cannot rename the user.
     has_name_trigger = any(text.find(trigger) != -1 for trigger in name_triggers)
     if not has_name_trigger:
-        sim_scores = [0.0 if intents[i] == 'set_name' else score for i, score in enumerate(sim_scores)]
+        sim_scores = switch_off('set_name', sim_scores)
     # The input's words without punctuation, with a space at each end, so the guard check below only
     # matches whole words (" you " is found in " who are you ", but " u " isn't found in " who is a uruguayan ").
-    words = ' ' + ' '.join(word.strip(' ?!.,') for word in text.split()) + ' '
+    clean_words = [word.strip(' ?!.,') for word in text.split()]
+    words = ' ' + ' '.join(clean_words) + ' '
     # Intent guards: each intent in intent_guard_words needs at least one of its words in the input
     # (e.g. ask_name needs "name"), or its phrases score 0. This stops matches on function words alone, like
     # "who is a singer" matching "who am i". An outfit request also passes if it contains an outfit detail.
@@ -261,7 +276,7 @@ def route(user_input):
         if guarded == 'outfit' and about_outfit:
             has_guard_word = True
         if not has_guard_word:
-            sim_scores = [0.0 if intents[i] == guarded else score for i, score in enumerate(sim_scores)]
+            sim_scores = switch_off(guarded, sim_scores)
     # Finally, the best remaining phrase is turned into an intent by match_intent(). An outfit request is returned
     # straight away, so it beats QA.
     top_intent = rank_search(sim_scores)
@@ -270,18 +285,19 @@ def route(user_input):
         return 'outfit'
     # Otherwise the input is compared with the QA dataset: if the best QA question scores at least as high as the
     # best intent phrase, it's a question, unless the intent match was exact (1.0).
-    qa_sim_scores = search_docs(user_input)
-    top_search = rank_search(qa_sim_scores)
-    if top_search[1] >= top_intent[1] and top_intent[1] < 1.0:
-        return 'question'
-    # It's also a question if it has 2 or more unknown words, except for intents whose inputs naturally contain
-    # unknown words (names, filters, moods, long help requests).
-    elif count_unknown_words(user_input) >= 2 and intent not in ['set_name', 'outfit', 'show_outfits', 'delete_outfit',
-                                                                  'small_talk_mood', 'help']:
-        return 'question'
-    # If none of these apply, the matched intent is returned.
     else:
-        return intent
+        qa_sim_scores = search_docs(user_input)
+        top_search = rank_search(qa_sim_scores)
+        unknown_words_allowed = ['set_name', 'outfit', 'show_outfits', 'delete_outfit', 'small_talk_mood', 'help']
+        if top_search[1] >= top_intent[1] and top_intent[1] < 1.0:
+            return 'question'
+        # It's also a question if it has 2 or more unknown words, except for intents whose inputs naturally contain
+        # unknown words (names, filters, moods, long help requests).
+        elif count_unknown_words(user_input) >= 2 and intent not in unknown_words_allowed:
+            return 'question'
+        # If none of these apply, the matched intent is returned.
+        else:
+            return intent
 
 
 # ---------------------------------------------------------------------------
@@ -318,7 +334,8 @@ def ask_for_name(question:str):
     # "Hi mate im Bob" gives "Bob". Spaces around the reply make it match whole words only.
     padded = ' ' + reply.lower() + ' '
     intro_found = False
-    for intro in sorted(word_lists.name_intro_words, key=len, reverse=True):
+    intros = sorted(word_lists.name_intro_words, key=len, reverse=True)
+    for intro in intros:
         position = padded.find(' ' + intro + ' ')
         if position != -1:
             reply = reply[position + len(intro):]
@@ -349,7 +366,8 @@ def greeting_handler(user_input:str):
     name = database.get_user_name()
     if name:
         return f"Bot: Hello again, {name}!"
-    return ask_for_name("Bot: Hello! What's your name?")
+    else:
+        return ask_for_name("Bot: Hello! What's your name?")
 
 # ---------------------------------------------------------------------------
 # Handlers: small talk
@@ -363,19 +381,32 @@ def find_mood(user_input:str):
         if token in word_lists.positive_mood_words or token in word_lists.negative_mood_words:
             positive = token in word_lists.positive_mood_words
             # A negation up to 2 words before the mood word flips it ("not good", "not feeling great", "not bad").
-            before = tokens[max(0, position - 2):position]
+            if position >= 2:
+                start = position - 2
+            else:
+                start = 0
+            before = tokens[start:position]
             if any(word in word_lists.mood_negations for word in before):
                 positive = not positive
-            return 'mood_positive' if positive else 'mood_negative'
+            if positive:
+                return 'mood_positive'
+            else:
+                return 'mood_negative'
     return 'mood_neutral'
 
 # Used by run_intent(): picks a random reply for any small talk intent and fills in the user's name.
 def small_talk_handler(intent:str, user_input:str):
     name = database.get_user_name()
     # What goes in the reply's {name} gap: ", Bob" if the name is known, otherwise nothing.
-    name_part = f", {name}" if name else ""
+    if name:
+        name_part = f", {name}"
+    else:
+        name_part = ""
     # For the mood intent, find_mood() chooses the positive, negative or neutral replies.
-    topic = find_mood(user_input) if intent == 'small_talk_mood' else intent
+    if intent == 'small_talk_mood':
+        topic = find_mood(user_input)
+    else:
+        topic = intent
     reply = random.choice(word_lists.small_talk_replies[topic])
     return reply.format(name=name_part)
 
@@ -386,7 +417,10 @@ def small_talk_handler(intent:str, user_input:str):
 # name if it's known.
 def help_handler(user_input:str):
     name = database.get_user_name()
-    opening = f"Here's what I can do, {name}:" if name else "Here's what I can do:"
+    if name:
+        opening = f"Here's what I can do, {name}:"
+    else:
+        opening = "Here's what I can do:"
     return (f"Bot: {opening}\n"
             "  - Plan an outfit, e.g. \"I need an outfit for work\"\n"
             "  - See your saved outfits, e.g. \"show my outfits\"\n"
@@ -457,59 +491,105 @@ def run_intent(intent, user_input):
 # ---------------------------------------------------------------------------
 # Dialogue states: normal and offer
 # ---------------------------------------------------------------------------
+# Used by every yes/no question (the confirm, style check, happy, stuck and delete states, QA's "Is this what you
+# mean?" and closing the chat): True if the reply is a yes phrase or starts with one ("yes man", "looks good I guess").
 def is_yes(answer):
     text = answer.replace(',', '')
-    return any(text == phrase or text.find(phrase + ' ') == 0 for phrase in word_lists.yes_words)
+    for phrase in word_lists.yes_words:
+        if text == phrase:
+            return True
+        # The space after the phrase means "yesterday" doesn't count as starting with "yes".
+        elif text.find(phrase + ' ') == 0:
+            return True
+    return False
 
+# Used by normal_state() and main(): True if the reply is a no phrase or its first word is a no word
+# ("no that is all", "nah, I'm fine").
 def starts_with_no(answer):
-    first_word = answer.split()[0].strip(',.!') if answer else ''
-    return answer in word_lists.no_words or first_word in word_lists.no_words
+    words = answer.split()
+    if not words:
+        return False
+    else:
+        first_word = words[0].strip(',.!')
+        return answer in word_lists.no_words or first_word in word_lists.no_words
 
+# Used by main() and offer_state(): handles every input when no task is running. A "no" closes the topic, the
+# task intents (outfit, show and delete outfits) start their task, and everything else goes to run_intent(),
+# with the outfit offer added every few inputs (decision 26).
 def normal_state(user_input,state):
+    # Answers a "no" to "anything else?" politely, instead of routing it like a normal input.
     if starts_with_no(user_input.lower().strip(' ?!.')):
         return "Bot: No problem! I'm here if you need anything else. Type \"exit\" whenever you want to leave."
     intent = route(user_input)
     if intent == 'outfit':
+        # Keeps any details already given ("an outfit for a wedding"), so the bot doesn't ask for them again.
         found = outfit.find_details(user_input)
         state['details'] = found
         reply = continue_outfit(state)
-        return outfit.acknowledgement(found) + "\n" + reply if found else reply
-    if intent == 'show_outfits':
+        # Repeats the details back before the next question (implicit confirmation, Lecture 11).
+        if found:
+            return outfit.acknowledgement(found) + "\n" + reply
+        else:
+            return reply
+    elif intent == 'show_outfits':
         return show_outfits_handler(user_input, state)
-    if intent == 'delete_outfit':
+    elif intent == 'delete_outfit':
         return delete_outfit_handler(user_input, state)
-    reply = run_intent(intent, user_input)
-    state['offer_count'] += 1
-    if state['offer_count'] >= state['offer_gap'] and not state['outfit_made'] and not reply.rstrip().endswith('?'):
-        reply = reply + "\nBot: " + offer_question 
-        state['mode'] = Mode.OFFER
-    return reply
+    else:
+        reply = run_intent(intent, user_input)
+        state['offer_count'] += 1
+        # The offer is only added after enough inputs, if no outfit has been made yet, and if the reply doesn't
+        # already ask a question, so the bot never asks two at once (discoverability, Lecture 11).
+        if state['offer_count'] >= state['offer_gap'] and not state['outfit_made'] and not reply.strip().endswith('?'):
+            reply = reply + "\nBot: " + offer_question
+            # The next input is the answer to the offer.
+            state['mode'] = Mode.OFFER
+        return reply
 
+# Used by main(): handles the reply to the outfit offer. A yes starts the task, a no goes back to normal chat,
+# details ("yes, for the gym") start the task with them, and anything else is answered by normal_state(),
+# so the user doesn't have to answer the offer (Lecture 11).
 def offer_state(user_input:str,state):
     answer = user_input.lower().strip()
+    # Details the offer already knows, e.g. {'occasion': 'work'} after "You haven't saved any work outfits yet".
+    # Emptied straight away, so they can't carry over to a later offer.
     known = state['offer_details']
     state['offer_details'] = {}
     if answer in word_lists.yes_words:
         state['details'] = known
         return continue_outfit(state)
-    first_word = answer.split()[0].strip(',.!') if answer else ''
+    if answer:
+        first_word = answer.split()[0].strip(',.!')
+    else:
+        first_word = ''
     if answer in word_lists.no_words or first_word in word_lists.no_words:
         state['mode'] = Mode.NORMAL
         state['offer_count'] = 0
+        # After a no, the bot waits 6 inputs instead of 3 before offering again, so it doesn't feel pushy (decision 38).
         state['offer_gap'] = 6
         return "Bot: No problem, can I help you with anything else?"
     found = outfit.find_details(user_input)
+    # Details in the reply ("a wedding") or a yes with more words ("yes please mate") also start the task.
     if found or first_word in word_lists.yes_words:
-        state['details'] = found if found else known
+        if found:
+            state['details'] = found
+        else:
+            state['details'] = known
         reply = continue_outfit(state)
-        return outfit.acknowledgement(found) + "\n" + reply if found else reply
+        if found:
+            return outfit.acknowledgement(found) + "\n" + reply
+        else:
+            return reply
+    # An outfit request in other words ("help me pick something to wear") still starts the task.
     intent = route(user_input)
     if intent == 'outfit':
         state['details'] = outfit.find_details(user_input)
         return continue_outfit(state)
-    state['mode'] = Mode.NORMAL
-    state['offer_count'] = 0
-    return normal_state(user_input,state)
+    # Anything else changes the topic, so it's answered as a normal input instead of being lost.
+    else:
+        state['mode'] = Mode.NORMAL
+        state['offer_count'] = 0
+        return normal_state(user_input,state)
 
 
 # ---------------------------------------------------------------------------
@@ -814,16 +894,28 @@ def matching_outfits(user_input):
 
 
 def nothing_saved(state, occasion, label):
-    text = f"Sorry, you haven't saved any {label} outfits yet." if label else "You haven't saved any outfits yet."
+    if label:
+        text = f"Sorry, you haven't saved any {label} outfits yet."
+    else:
+        text = "You haven't saved any outfits yet."
     state['mode'] = Mode.OFFER
-    state['offer_details'] = {'occasion': occasion} if occasion else {}
+    if occasion:
+        state['offer_details'] = {'occasion': occasion}
+    else:
+        state['offer_details'] = {}
     return f"Bot: {text} Would you like to plan one?"
 
 
 def outfit_list(user_input, matches, label):
     show_all = 'all' in user_input.lower().strip(' ?!.').split()
-    shown = matches if show_all else matches[:5]
-    kind = f"{label} outfits" if label else "outfits"
+    if show_all:
+        shown = matches
+    else:
+        shown = matches[:5]
+    if label:
+        kind = f"{label} outfits"
+    else:
+        kind = "outfits"
     if len(shown) < len(matches):
         lines = [f"Bot: Here are your {len(shown)} most recent {kind}:"]
     else:
@@ -831,7 +923,10 @@ def outfit_list(user_input, matches, label):
     for number, saved in shown:
         lines.append(outfit.saved_line(number, saved))
     if len(shown) < len(matches):
-        all_request = f"show all my {label} outfits" if label else "show all"
+        if label:
+            all_request = f"show all my {label} outfits"
+        else:
+            all_request = "show all"
         lines.append(f"Bot: You have {len(matches)} saved {kind}. Say \"{all_request}\" to see them all.")
     return '\n'.join(lines), shown
 
@@ -840,7 +935,10 @@ def show_outfits_handler(user_input:str, state, in_task=False):
     matches, occasion, label = matching_outfits(user_input)
     if not matches:
         if in_task:
-            return f"Bot: Sorry, you haven't saved any {label} outfits yet." if label else "Bot: You haven't saved any outfits yet."
+            if label:
+                return f"Bot: Sorry, you haven't saved any {label} outfits yet."
+            else:
+                return "Bot: You haven't saved any outfits yet."
         return nothing_saved(state, occasion, label)
     text, shown = outfit_list(user_input, matches, label)
     return text
@@ -964,38 +1062,46 @@ def stuck_state(user_input:str, state):
 # ---------------------------------------------------------------------------
 # Main loop (dialogue manager)
 # ---------------------------------------------------------------------------
+# The dialogue manager: sets up the database and the state dict, greets the user and makes the outfit offer,
+# then loops forever. Each input first goes through the checks that apply in every state (empty input, exit,
+# closing the chat, wellbeing, leave phrases), and is then sent to the function for the current state.
 def main():
     database.setup_database()
+    # The bot's memory for the conversation (context tracking, Lecture 11). Every state function reads and changes it.
     state = {
         'mode':Mode.NORMAL,
         'details':{},
-        'misses':0,
+        'misses':0, # Failed answers in a row, for the escalating reprompts.
         'offer_count':0,
-        'asking': None,
+        'asking': None, # The detail the bot has just asked for.
         'outfit_made': False,
         'suggested_styles':[],
         'outfit': None,
         'swap_slot':None,
         'swap_options':[],
-        'stuck_from': None,
-        'offer_details': {},
+        'stuck_from': None, # The state to go back to after the stuck state.
+        'offer_details': {}, # Details given in the reply to the offer ("yes, for the gym").
         'listed': [],
         'delete_target': None,
-        'leave_from': None,
-        'offer_gap': 3
+        'leave_from': None, # The state to go back to if the user doesn't want to close the chat.
+        'offer_gap': 3 # How many inputs to wait before making the offer again.
         }
     print(greeting_handler(""))
     print("Bot: " + offer_question)
+    # The first input is treated as the reply to the offer.
     state['mode'] = Mode.OFFER
     while True:
         user_input = input('You: ').strip()
+        # Empty input gets a reprompt that doesn't blame the user, then the bot waits for the next input.
         if not user_input:
             print("Bot: Sorry, I didn't catch that. Type \"help\" to see what I can do.")
             continue
         if user_input.lower() == 'exit':
             print('Bot: Goodbye!')
             break
+        # Lowercased, with spaces and ?!. removed from the ends, so "Yes!" matches "yes".
         answer = user_input.lower().strip(' ?!.')
+        # The bot has just asked "Do you want to close the chat?".
         if state['mode'] == Mode.CONFIRM_LEAVE:
             if is_yes(answer):
                 print('Bot: Goodbye!')
@@ -1003,23 +1109,27 @@ def main():
             elif starts_with_no(answer):
                 state['mode'] = state['leave_from']
                 reply = "Bot: No problem, let's carry on."
+                # Repeats the outfit question the bot was asking, so the user knows where they were.
                 if state['mode'] == Mode.COLLECTING:
                     reply = reply + "\n" + outfit.question_for(state['asking'], state['details'])
                 print(reply)
             else:
                 print("Bot: Sorry, do you want to close the chat? Please answer yes or no.")
             continue
+        # Checked in every state: points the user to support services (ethics, Lecture 12).
         if any(answer.find(word) != -1 for word in word_lists.wellbeing_words):
-            print("Bot: I'm sorry you're going through this. I'm only a wardrobe assistant, so I can't help with this, "
-                  "but you don't have to deal with it alone.\n"
-                  "Bot: In the UK you can call Samaritans free on 116 123 at any time, or NHS 111. "
-                  "In an emergency, call 999.")
+            print("Bot: I'm sorry you're going through this. I'm only a wardrobe assistant, so I can't help with this, but you don't have to deal with it alone.\n"
+                  "Bot: In the UK you can call Samaritans free on 116 123 at any time, or NHS 111. In an emergency, call 999.")
             continue
+        # Leave phrases ("bye") are confirmed first, as closing the chat can't be undone (explicit confirmation,
+        # Lecture 11). The current state is saved, so a "no" can go back to it.
         if answer in word_lists.leave_words:
             state['leave_from'] = state['mode']
             state['mode'] = Mode.CONFIRM_LEAVE
             print("Bot: Do you want to close the chat?")
             continue
+        # Sends the input to the function for the current state (the chatbot as a state machine, Lab 2).
+        # Each one returns the reply and changes state['mode'] if the conversation moves on.
         if state['mode'] == Mode.NORMAL:
             print(normal_state(user_input,state))
         elif state['mode'] == Mode.OFFER:
@@ -1043,5 +1153,6 @@ def main():
         elif state['mode'] == Mode.CONFIRM_DELETE:
             print(confirm_delete_state(user_input,state))
 
+# Only starts the chat when this file is run directly, not when the evaluation scripts import it.
 if __name__ == '__main__':
     main()

@@ -265,7 +265,7 @@ small_talk_replies = {
 
 leave_words = ['leave', 'i want to leave', 'i wanna leave', 'let me leave', 'leave me', 'leave me alone', 'go away',
                'i quit', "i'm done", 'im done', 'i am done', 'close', 'close the chat', 'close chat', 'end the chat',
-               'end chat', 'i want to go', 'i have to go', 'i need to go', 'gotta go']
+               'end chat', 'leave the chat', 'leave chat', 'i want to go', 'i have to go', 'i need to go', 'gotta go']
 
 name_intro_words = ["i'm", 'im', 'i am', "it's", 'its', 'this is']
 

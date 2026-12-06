@@ -36,15 +36,20 @@ for text, target in zip(inputs, targets):
 
     relevant = [index for index, question in enumerate(chatbot.questions) if question == target]
     top_correct = order[0] in relevant
-    precisions.append(1 if top_correct else 0)
+    if top_correct:
+        precisions.append(1)
+    else:
+        precisions.append(0)
     recalls.append(len([index for index in order[:5] if index in relevant]) / len(relevant))
     for position, index in enumerate(order, start=1):
         if index in relevant:
             reciprocal_ranks.append(1 / position)
             break
 
-    if level == 'answer':
-        outcomes['answered correctly' if top_correct else 'answered wrongly'] += 1
+    if level == 'answer' and top_correct:
+        outcomes['answered correctly'] += 1
+    elif level == 'answer':
+        outcomes['answered wrongly'] += 1
     elif level == 'confirm':
         outcomes['confirmed first'] += 1
     else:

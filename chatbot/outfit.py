@@ -157,8 +157,14 @@ def confirmation_for(details, saved_preference):
     occasion = details['occasion']
     fixed = occasion not in word_lists.occasion_dress_codes
     dress_code = dress_code_for(details)
-    outfit_words = f"{dress_code} outfit" if dress_code and not fixed else "outfit"
-    article = 'an' if outfit_words[0] in 'aeiou' else 'a'
+    if dress_code and not fixed:
+        outfit_words = f"{dress_code} outfit"
+    else:
+        outfit_words = "outfit"
+    if outfit_words[0] in 'aeiou':
+        article = 'an'
+    else:
+        article = 'a'
     text = f"{article} {outfit_words} for {occasion_phrases[occasion]}"
     if 'weather' in details and not fixed:
         text = text + f" in {details['weather']} weather"
@@ -278,7 +284,9 @@ def candidates(slot, details, preference, items):
 
 
 def best_score(found, scores):
-    return max([scores[item['type']] for item in found])
+    item_scores = [scores[item['type']] for item in found]
+    item_scores.sort(reverse=True)
+    return item_scores[0]
 
 
 def pick_best(found, scores):
@@ -312,7 +320,10 @@ def build_outfit(details, preference, items, scores):
                 use_dress = dress_score > separates_score
         else:
             use_dress = True
-    slots = ['dress'] if use_dress else ['top']
+    if use_dress:
+        slots = ['dress']
+    else:
+        slots = ['top']
     slots = slots + weather_layers(weather)
     if not use_dress:
         slots.append('bottom')
