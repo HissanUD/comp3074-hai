@@ -15,7 +15,7 @@ Building the outfit transaction as a state machine in `chatbot.py` (decision 34)
 - **Also done (commit `b4bb598`, 28 Nov):** checked against the brief's feature and design sections; added weather small talk and conversational markers ("First,", "Got it, …", "Last question:"); section labels (headings only) in the code; `docs/commenting-plan.md` (order to comment the functions in) and `docs/comments-guide.md` (style guide + key points per function).
 - **Functionality is complete.** Performance evaluation done 1–2 Dec (decisions 36–37); pilot-test fixes done (decision 38).
 - **Update 6 Dec: read `docs/handover.md` first.** It has the full current state, Hissan's standing rules (some were only in local memory on the other laptop), the commenting process, what's left (comments stages 8–10, zip + clean-copy test, usability study, report, video) and how to test on a scratch database copy. Comments: stages 1–7 of `docs/commenting-plan.md` are done.
-- **Pace:** about 10–12 h of work left on 6 Dec evening. Test everything on a scratch copy (never touch the real `user_data/database.db`).
+- **Pace:** about 9–11 h of work left on 6 Dec evening (breakdown and a 7–9 Dec schedule in `docs/handover.md` section 10). Test everything on a scratch copy (never touch the real `user_data/database.db`).
 
 ## Rules for Claude (follow exactly)
 - `debug_test.py` is the only test file; blank it when its bug is fixed. Never create other test files.
