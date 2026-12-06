@@ -9,6 +9,8 @@ import word_lists
 # ---------------------------------------------------------------------------
 # Outfit details
 # ---------------------------------------------------------------------------
+# Each outfit detail (slot) with the dictionary of words that can fill it, so find_details() can search all four
+# with one loop. The dictionaries map what the user says to the value stored ("workout" -> "gym").
 detail_lists = [
     ('occasion', word_lists.occasion_words),
     ('weather', word_lists.weather_words),
@@ -19,6 +21,8 @@ detail_lists = [
 # ---------------------------------------------------------------------------
 # Questions
 # ---------------------------------------------------------------------------
+# The question for each detail. Each one gives examples of answers the bot understands (prompt design, Lecture 11).
+# The dress code isn't here, because its options depend on the occasion.
 questions = {
     'clothing': "Bot: Do you like to wear menswear, womenswear, or a mix?",
     'occasion': "Bot: What kind of occasion do you want to dress up for, it could be for work or a date?",
@@ -27,16 +31,27 @@ questions = {
     }
 
 
+# Used by continue_outfit(), collecting_state(), which_detail_state() and main(): returns the question for one
+# detail. The dress code question is built from the occasion's options, so work gives
+# "Should it be business casual or business formal?".
 def question_for(detail, details):
     if detail == 'dress_code':
         codes = word_lists.occasion_dress_codes[details['occasion']]
         return f"Bot: Should it be {' or '.join(codes)}?"
-    return questions[detail]
+    else:
+        return questions[detail]
 
+# Used by continue_outfit(): puts a conversational marker ("First,", "Last question:") after "Bot: ", so the user
+# knows where they are in the task (Lecture 11). The question's first letter is lowercased, as it's no longer the
+# start of the sentence: "Bot: What kind..." becomes "Bot: First, what kind...".
 def with_marker(text, marker):
     return text[:5] + marker + ' ' + text[5].lower() + text[6:]
 
+# Used by normal_state(), offer_state() and collecting_state(): repeats the details just found back to the user,
+# e.g. "Got it, work and cold weather." (implicit confirmation, Lecture 11), so a wrong detail can be spotted
+# without a yes/no question. The parts are joined like a sentence (aggregation, Lab 3).
 def acknowledgement(found):
+    # Separate ifs, not elifs, so every detail found is added.
     parts = []
     if 'occasion' in found:
         parts.append(found['occasion'])
@@ -45,6 +60,7 @@ def acknowledgement(found):
     if 'weather' in found:
         parts.append(f"{found['weather']} weather")
     if 'clothing' in found:
+        # "a mix of menswear and womenswear" instead of just "mix" (lexical choice, Lab 3).
         parts.append(clothing_phrases[found['clothing']])
     if 'fixed_version' in found:
         parts.append(found['fixed_version'])
@@ -54,6 +70,8 @@ def acknowledgement(found):
 # ---------------------------------------------------------------------------
 # Wording for sentences
 # ---------------------------------------------------------------------------
+# How the stored values are worded in a sentence, e.g. "for the gym", "a mix of menswear and womenswear"
+# (lexical choice, Lab 3).
 occasion_phrases = {
     'everyday': 'everyday',
     'work': 'work',
@@ -74,6 +92,8 @@ clothing_phrases = {
 # ---------------------------------------------------------------------------
 # Skip defaults (stuck state)
 # ---------------------------------------------------------------------------
+# The value used when the user skips a question in the stuck state, and how it's said ("I'll assume mild weather").
+# They're the most neutral choices; the dress code's default depends on the occasion, so it's in skip_default().
 skip_defaults = {
     'occasion': 'everyday',
     'weather': 'mild',
@@ -88,29 +108,41 @@ default_phrases = {
 }
 
 
+# Used by stuck_state(): returns the default for a skipped question. For the dress code it's the occasion's first
+# option (casual for everyday, business casual for work).
 def skip_default(detail, details):
     if detail == 'dress_code':
         return word_lists.occasion_dress_codes[details['occasion']][0]
-    return skip_defaults[detail]
+    else:
+        return skip_defaults[detail]
 
 
+# Used by stuck_question() and stuck_state(): returns how the default is said, e.g. "a business casual style".
 def default_phrase(detail, details):
     if detail == 'dress_code':
         return f"a {skip_default(detail, details)} style"
-    return default_phrases[detail]
+    else:
+        return default_phrases[detail]
 
 
 # ---------------------------------------------------------------------------
 # Style check
 # ---------------------------------------------------------------------------
+# Used by continue_outfit(): if the chosen dress code doesn't suit the occasion ("sporty for a job interview"),
+# returns the ones that do, so the bot can check with the user; otherwise returns [], meaning no check is needed.
 def better_styles(details):
+    # Fixed occasions (wedding...) have no dress codes, so they get [].
     codes = word_lists.occasion_dress_codes.get(details.get('occasion'), [])
     dress_code = details.get('dress_code')
+    # No check if there's no dress code yet, the user already said to keep it, or it already suits the occasion.
     if dress_code is None or details.get('style_confirmed') or dress_code in codes:
         return []
-    return codes
+    else:
+        return codes
 
 
+# Used by continue_outfit() and style_check_state(): asks whether the user is sure about a style that doesn't suit
+# the occasion, and suggests the ones that would, e.g. "Business formal would usually suit it better.".
 def style_check_question(details):
     options = all_options('dress_code', details)
     return (f"Bot: A {details['dress_code']} outfit for {occasion_phrases[details['occasion']]}? "
@@ -120,6 +152,9 @@ def style_check_question(details):
 # ---------------------------------------------------------------------------
 # Which detail is wrong
 # ---------------------------------------------------------------------------
+# Used by which_detail_state() and stuck_state(): finds which detail the user names ("the weather", "change the
+# style") and returns it, or None. It matches whole words the same way as find_details(), but finds the names of
+# details rather than their values.
 def find_detail_name(user_input):
     tokens = preprocessing.preprocess_intent(user_input)
     text = ' ' + ' '.join(tokens) + ' '
@@ -130,10 +165,13 @@ def find_detail_name(user_input):
     return None
 
 
+# Used by confirm_state() and which_detail_state(): asks which part of the outfit to change, listing only the parts
+# that can change for this outfit, so a wedding gives "occasion or clothing" (prompt design, Lecture 11).
 def which_detail_question(details):
     codes = word_lists.occasion_dress_codes.get(details['occasion'], [])
     fixed = details['occasion'] not in word_lists.occasion_dress_codes
     parts = ['occasion']
+    # Style is only offered if the occasion has more than one, or one was set; fixed outfits have no style or weather.
     if not fixed and (len(codes) > 1 or details.get('dress_code')):
         parts.append('style')
     if not fixed:
@@ -145,6 +183,8 @@ def which_detail_question(details):
 # ---------------------------------------------------------------------------
 # Confirmation
 # ---------------------------------------------------------------------------
+# Used by confirmation_for() and when building the outfit: returns the dress code to use. If the occasion has only
+# one option (a job interview is business formal), the question was skipped, so that option is used.
 def dress_code_for(details):
     codes = word_lists.occasion_dress_codes.get(details['occasion'], [])
     dress_code = details.get('dress_code')
@@ -153,14 +193,19 @@ def dress_code_for(details):
     return dress_code
 
 
+# Used by continue_outfit() and confirm_state(): builds the sentence that repeats every detail back for a yes or no
+# (explicit confirmation, Lecture 11), e.g. "So that's a business casual outfit for work in cold weather (menswear),
+# is that right?". It's built piece by piece from templates (Lab 3).
 def confirmation_for(details, saved_preference):
     occasion = details['occasion']
+    # Fixed occasions have no dress code or weather, so those parts are left out.
     fixed = occasion not in word_lists.occasion_dress_codes
     dress_code = dress_code_for(details)
     if dress_code and not fixed:
         outfit_words = f"{dress_code} outfit"
     else:
         outfit_words = "outfit"
+    # "an" before a vowel ("an outfit"), otherwise "a" (realisation, Lab 3).
     if outfit_words[0] in 'aeiou':
         article = 'an'
     else:
@@ -168,6 +213,7 @@ def confirmation_for(details, saved_preference):
     text = f"{article} {outfit_words} for {occasion_phrases[occasion]}"
     if 'weather' in details and not fixed:
         text = text + f" in {details['weather']} weather"
+    # A fixed outfit shows the version chosen; otherwise this task's clothing, or the saved preference.
     if fixed and 'fixed_version' in details:
         clothing = details['fixed_version']
     else:
@@ -180,61 +226,84 @@ def confirmation_for(details, saved_preference):
 # ---------------------------------------------------------------------------
 # Finding the details and the next question
 # ---------------------------------------------------------------------------
+# Used by route(), the outfit states and matching_outfits(): finds every outfit detail in the input and returns
+# them as a dictionary, e.g. {'occasion': 'gym', 'weather': 'cold'}, so the user can give any number of details
+# in one go and the bot only asks for the missing ones (slot filling, Lecture 13).
 def find_details(user_input):
     tokens = preprocessing.preprocess_intent(user_input)
+    # The tokens joined back into one string, with a space at each end, so ' ' + key + ' ' only matches whole
+    # words ("date" isn't found in "update") and two-word keys like "job interview" can still match.
     text = ' ' + ' '.join(tokens) + ' '
     details = {}
     for detail, words in detail_lists:
+        # Longest first, so "job interview" is tried before "work" in "a job interview at work".
         keys = sorted(words.keys(), key=len, reverse=True)
         for key in keys:
             if ' ' + key + ' ' in text:
                 details[detail] = words[key]
+                # The first match fills the slot, then the search moves on to the next detail.
                 break
     return details
 
+# Used by continue_outfit(): returns the first detail that still needs asking, in the order from decision 31
+# (clothing, occasion, dress code, weather), or None when nothing is missing. Details the bot already knows or
+# doesn't need are skipped, so the user is never asked for them.
 def next_missing(details,saved_preference):
+    # The clothing given in this task, otherwise the one saved from an earlier session.
     preference = details.get('clothing',saved_preference)
     if 'clothing' not in details and saved_preference is None:
         return 'clothing'
     elif 'occasion' not in details:
         return 'occasion'
+    # Fixed outfits only come in a menswear and a womenswear version, so a "mix" user is asked which one.
     elif details['occasion'] not in word_lists.occasion_dress_codes and preference == 'mix' and 'fixed_version' not in details:
         return 'fixed_version'
+    # Fixed outfits don't need a dress code or the weather.
     elif details['occasion'] not in word_lists.occasion_dress_codes:
         return None
+    # The dress code is only asked if the occasion has more than one option.
     elif details.get('dress_code') is None and len(word_lists.occasion_dress_codes[details['occasion']])>1:
         return 'dress_code'
     elif 'weather' not in details:
         return 'weather'
-    return None
+    else:
+        return None
 
 
 # ---------------------------------------------------------------------------
 # Listing the options
 # ---------------------------------------------------------------------------
+# Used by collecting_state(): lists every answer the bot understands for the current question, shown when the
+# user asks for help or misses twice in a row (escalating reprompts, decision 31 and Lecture 11).
 def all_options(detail, details):
     if detail == 'dress_code':
         options = word_lists.occasion_dress_codes[details['occasion']]
     else:
+        # fixed_version also uses clothing_words, as its answers are menswear or womenswear too.
         option_words = {
             'occasion': word_lists.occasion_words,
             'weather': word_lists.weather_words,
             'clothing': word_lists.clothing_words,
             'fixed_version': word_lists.clothing_words
         }
+        # Many words map to the same value ("workout" and "exercise" both mean "gym"), so each value is only
+        # added once.
         options = []
         for value in option_words[detail].values():
             if value not in options:
                 options.append(value)
+        # The fixed outfits only come in menswear and womenswear, so "mix" isn't offered.
         if detail == 'fixed_version':
             options = [value for value in options if value != 'mix']
     return join_or(options)
 
 
+# Used by all_options(): joins a list like a sentence, "a, b or c" (aggregation, Lab 3).
 def join_or(options):
     if len(options) == 1:
         return options[0]
-    return ', '.join(options[:-1]) + ' or ' + options[-1]
+    else:
+        return ', '.join(options[:-1]) + ' or ' + options[-1]
 
 
 # ---------------------------------------------------------------------------

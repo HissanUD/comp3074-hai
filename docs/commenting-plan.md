@@ -63,39 +63,36 @@ Read these before the outfit states: they show how every turn is sent to a state
 - [x] `offer_state`
 
 ## Stage 6: collecting the details (~30 min)
-`word_lists.py`
-- [ ] `yes_words`, `no_words`, `cancel_words`, `help_words`
-- [ ] `weather_words`, `occasion_words`, `occasion_dress_codes`, `dress_code_words`, `clothing_words`: decisions 27–29
+`word_lists.py` (plain word lists need no comment; only the ones holding logic get one line)
+- [x] `occasion_dress_codes`: decisions 27–29
 
 `outfit.py`
-- [ ] `detail_lists`, `find_details`: slot filling, decision 31
-- [ ] `next_missing`: the question order
-- [ ] `questions`, `question_for`, `with_marker`, `acknowledgement`
-- [ ] `all_options`, `join_or`
+- [x] `detail_lists`, `find_details`: slot filling, decision 31
+- [x] `next_missing`: the question order
+- [x] `questions`, `question_for`, `with_marker`, `acknowledgement`
+- [x] `all_options`, `join_or`
 
 `chatbot.py`
-- [ ] `continue_outfit`: every route through the task passes here
-- [ ] `fill_details`, `stop_outfit`
-- [ ] `collecting_state`: the six checks in order
+- [x] `continue_outfit`: every route through the task passes here
+- [x] `fill_details`, `stop_outfit`
+- [x] `collecting_state`: the six checks in order
 
 ## Stage 7: style check, confirmation, corrections, stuck (~35 min)
 Style check
-- [ ] `outfit.py`: `better_styles`, `style_check_question`
-- [ ] `chatbot.py`: `style_check_state`
+- [x] `outfit.py`: `better_styles`, `style_check_question`
+- [x] `chatbot.py`: `style_check_state`
 
 Confirmation
-- [ ] `outfit.py`: `dress_code_for`, `occasion_phrases`, `clothing_phrases`, `confirmation_for`: Lab 3 NLG
-- [ ] `chatbot.py`: `confirm_state`
+- [x] `outfit.py`: `dress_code_for`, `occasion_phrases`, `clothing_phrases`, `confirmation_for`: Lab 3 NLG
+- [x] `chatbot.py`: `confirm_state`
 
 Which part is wrong
-- [ ] `word_lists.py`: `detail_name_words`, `restart_words`
-- [ ] `outfit.py`: `find_detail_name`, `which_detail_question`
-- [ ] `chatbot.py`: `which_detail_state`
+- [x] `outfit.py`: `find_detail_name`, `which_detail_question`
+- [x] `chatbot.py`: `which_detail_state`
 
 Stuck
-- [ ] `word_lists.py`: `skip_words`
-- [ ] `outfit.py`: `skip_defaults`, `default_phrases`, `skip_default`, `default_phrase`
-- [ ] `chatbot.py`: `stuck_question`, `go_stuck`, `stuck_state`
+- [x] `outfit.py`: `skip_defaults`, `default_phrases`, `skip_default`, `default_phrase`
+- [x] `chatbot.py`: `stuck_question`, `go_stuck`, `stuck_state`
 
 ## Stage 8: suggesting the outfit (~30 min)
 - [ ] `database.py`: `get_catalogue`, `get_fixed_outfit`, `get_profile_scores`
@@ -107,14 +104,13 @@ Stuck
 - [ ] `chatbot.py`: `suggest_outfit`
 
 ## Stage 9: swapping and saving (~25 min)
-- [ ] `word_lists.py`: `slot_words`, `swap_words`, `keep_words`, `number_words`
+- [ ] `word_lists.py`: `number_words`
 - [ ] `outfit.py`: `find_slot`, `which_slot_question`, `alternatives`, `swap_list`, `pick_option`
 - [ ] `database.py`: `save_outfit`
 - [ ] `chatbot.py`: `save_outfit`, `happy_state`, `choose_swap_state`
 
 ## Stage 10: saved outfits (~25 min)
 - [ ] `database.py`: `get_saved_outfits`, `delete_outfit`
-- [ ] `word_lists.py`: `delete_words`
 - [ ] `outfit.py`: `join_and`, `saved_description`, `saved_line`
 - [ ] `outfit.py`: `find_item_filter`, `filter_outfits`, `filter_label`, `find_number`
 - [ ] `chatbot.py`: `matching_outfits`, `nothing_saved`, `outfit_list`, `show_outfits_handler`

@@ -68,6 +68,8 @@ occasion_words = {
     'graduate' : 'graduation',
     'ceremony' : 'graduation'
 }
+# The dress codes that suit each occasion; the first is the default when the user skips. Occasions not in here
+# (wedding, funeral, graduation) get a fixed outfit, and the dress code is only asked if there's more than one.
 occasion_dress_codes = {
     'everyday' : ['casual', 'sporty casual'],
     'work' : ['business casual', 'business formal'],
