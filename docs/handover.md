@@ -458,8 +458,7 @@ Optional: `I need mental help` → the support reply. It may be better to mentio
   - "delete my gym outfit" and "show my gym outfits" start a gym outfit;
   - "show my outfits" (no occasion) works.
 
-  The same happens after "You haven't saved any … outfits yet. Would you like to plan one?", which is also an offer. A possible fix for Hissan to decide: route first, and send show and delete requests to `normal_state` before the details check. It's a behaviour change, so log it, test it, and do it before the tester zip if he wants it.
-- `main`'s comment on the leave check gives "bye" as an example of a leave phrase, but "bye" isn't in `leave_words`. Proposed to Hissan on 6 Dec: change the example to "close the chat". Check whether it was done.
+  The same happens after "You haven't saved any … outfits yet. Would you like to plan one?", which is also an offer. **Hissan's decision (9 Dec):** not fixed for now (maybe another day, maybe never); mention it in the report as a limitation (logged in decision 35). Don't fix it unless he asks.
 - "how are you" in the middle of the outfit questions gets "…How about you?" with the outfit question straight after, so two questions at once.
 - `bye` gives the small-talk goodbye, not the close question. A following "yes" goes to QA ("don't know").
 - The acknowledgement uses raw values: "Got it, gym.", "Got it, job interview and sporty." Using `occasion_phrases` would give "the gym" and "a job interview".

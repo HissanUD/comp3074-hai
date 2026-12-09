@@ -1196,8 +1196,8 @@ def main():
             print("Bot: I'm sorry you're going through this. I'm only a wardrobe assistant, so I can't help with this, but you don't have to deal with it alone.\n"
                   "Bot: In the UK you can call Samaritans free on 116 123 at any time, or NHS 111. In an emergency, call 999.")
             continue
-        # Leave phrases ("bye") are confirmed first, as closing the chat can't be undone (explicit confirmation,
-        # Lecture 11). The current state is saved, so a "no" can go back to it.
+        # Leave phrases ("close the chat") are confirmed first, as closing the chat can't be undone (explicit
+        # confirmation, Lecture 11). The current state is saved, so a "no" can go back to it.
         if answer in word_lists.leave_words:
             state['leave_from'] = state['mode']
             state['mode'] = Mode.CONFIRM_LEAVE
