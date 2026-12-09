@@ -309,42 +309,58 @@ def join_or(options):
 # ---------------------------------------------------------------------------
 # Suggesting an outfit
 # ---------------------------------------------------------------------------
+# The catalogue items each clothing preference may use (decision 29): menswear only gets unisex items, womenswear
+# and mix get unisex and womenswear items.
 preference_items = {
     'menswear': ['unisex'],
     'womenswear': ['unisex', 'womenswear'],
     'mix': ['unisex', 'womenswear']
 }
+# The order the outfit is shown in, from the top down to the shoes (document structuring, Lab 3).
 slot_order = ['top', 'dress', 'mid', 'outer', 'bottom', 'legwear', 'shoes']
 happy_question = "Bot: Happy with this, or want to swap something?"
 
 
+# Used by candidates(): checks if one item fits the slot, the allowed clothing, the dress codes and the weather.
+# None means "don't check this", so candidates() can switch a filter off.
 def fits(item, slot, allowed, dress_codes, weather):
     if word_lists.type_slots.get(item['type']) != slot:
         return False
-    if item['clothing'] not in allowed:
+    elif item['clothing'] not in allowed:
         return False
-    if dress_codes is not None and not any(code in item['dress_codes'] for code in dress_codes):
+    # The item only needs one of the dress codes, as an item can suit several (e.g. smart casual and casual).
+    elif dress_codes is not None and not any(code in item['dress_codes'] for code in dress_codes):
         return False
-    if weather is not None and weather not in item['weathers']:
+    elif weather is not None and weather not in item['weathers']:
         return False
-    return True
+    else:
+        return True
 
 
+# Used by build_outfit() and alternatives(): returns the items that fit a slot, and which filter had to be dropped
+# (None, 'weather' or 'dress code'). If nothing fits exactly, the filters are relaxed step by step, so the user still
+# gets an outfit and is told what changed (decision 32).
 def candidates(slot, details, preference, items):
     allowed = preference_items[preference]
     dress_code = dress_code_for(details)
     weather = details.get('weather')
+    # Each try is (dress codes, weather, what was dropped), from the strictest to the loosest.
     tries = [
         ([dress_code], weather, None),
         ([dress_code], None, 'weather')
     ]
+    # Then the dress codes 1 step away in dress_code_order, then 2 steps away, and so on.
     order = word_lists.dress_code_order
     if dress_code in order:
         position = order.index(dress_code)
         for step in range(1, len(order)):
-            nearby = [order[i] for i in [position - step, position + step] if 0 <= i < len(order)]
+            nearby = []
+            for i in [position - step, position + step]:
+                if i >= 0 and i < len(order):
+                    nearby.append(order[i])
             if nearby:
                 tries.append((nearby, None, 'dress code'))
+    # The first try that finds anything is used. The clothing preference is never dropped.
     for codes, try_weather, dropped in tries:
         found = [item for item in items if fits(item, slot, allowed, codes, try_weather)]
         if found:
@@ -352,18 +368,21 @@ def candidates(slot, details, preference, items):
     return [], None
 
 
+# Used by build_outfit() and pick_best(): returns the highest score, by sorting the scores high to low (Lab 1).
 def best_score(found, scores):
     item_scores = [scores[item['type']] for item in found]
     item_scores.sort(reverse=True)
     return item_scores[0]
 
 
+# Used by build_outfit(): picks a random item among those with the highest score, so outfits vary (decision 32).
 def pick_best(found, scores):
     top = best_score(found, scores)
     best = [item for item in found if scores[item['type']] == top]
     return random.choice(best)
 
 
+# Used by build_outfit(): the extra layers the weather needs (outer when cold, mid and outer when very cold).
 def weather_layers(weather):
     layers = []
     if weather == 'very cold':
@@ -373,11 +392,15 @@ def weather_layers(weather):
     return layers
 
 
+# Used by suggest_outfit(): builds an outfit from the catalogue for the user's details (content determination with
+# rules and user preferences, Lab 3). Returns {slot: item name} and the notes about anything that had to change.
 def build_outfit(details, preference, items, scores):
     weather = details.get('weather')
     dresses, dress_dropped = candidates('dress', details, preference, items)
     tops, top_dropped = candidates('top', details, preference, items)
     bottoms, bottom_dropped = candidates('bottom', details, preference, items)
+    # A dress or a top and bottom: a dress is only considered if one fits exactly. If a top and a bottom fit exactly
+    # too, the higher score wins (the dress against the average of the top and bottom), and a tie is random.
     use_dress = False
     if dresses and dress_dropped is None:
         if tops and bottoms and top_dropped is None and bottom_dropped is None:
@@ -389,6 +412,7 @@ def build_outfit(details, preference, items, scores):
                 use_dress = dress_score > separates_score
         else:
             use_dress = True
+    # The slots to fill, e.g. top, mid, outer, bottom, legwear and shoes for a very cold outfit.
     if use_dress:
         slots = ['dress']
     else:
@@ -402,19 +426,26 @@ def build_outfit(details, preference, items, scores):
     for slot in slots:
         found, dropped = candidates(slot, details, preference, items)
         name = word_lists.slot_names[slot]
+        # Tights are only added under a dress or skirt when it isn't warm, and only if they fit exactly;
+        # otherwise the slot is left out without a note.
         if slot == 'legwear':
-            under = 'dress' in chosen or ('bottom' in chosen and chosen['bottom']['type'] == 'skirt')
-            if not under or weather not in ['mild', 'cold', 'very cold'] or dropped is not None or not found:
+            has_skirt = 'bottom' in chosen and chosen['bottom']['type'] == 'skirt'
+            under_dress_or_skirt = 'dress' in chosen or has_skirt
+            cold_enough = weather in ['mild', 'cold', 'very cold']
+            if not under_dress_or_skirt or not cold_enough or dropped is not None or not found:
                 continue
         if not found:
             notes.append(f"I couldn't find any {name} for this outfit, so I've left it out.")
             continue
         item = pick_best(found, scores)
         chosen[slot] = item
+        # If a filter was dropped, the user is told, instead of getting something that quietly doesn't match
+        # what they asked for (error handling, Lecture 11).
         if dropped == 'weather':
             notes.append(f"I couldn't find a {name} for {weather} weather, so I've picked the {item['name']}.")
         elif dropped == 'dress code':
             notes.append(f"I couldn't find a {dress_code_for(details)} {name}, so I've picked the {item['name']}.")
+    # Only the item names are kept, e.g. {'top': 'white t-shirt', 'bottom': 'blue jeans', ...}.
     outfit = {}
     for slot in chosen:
         outfit[slot] = chosen[slot]['name']
@@ -428,6 +459,7 @@ def alternatives(slot, current, details, preference, items, scores):
     return [item['name'] for item in others[:5]]
 
 
+# Used by suggest_outfit() and the swap: shows the outfit one slot per line, then the notes and the happy question.
 def show_outfit(outfit, notes):
     lines = ["Bot: Here's your outfit:"]
     for slot in slot_order:

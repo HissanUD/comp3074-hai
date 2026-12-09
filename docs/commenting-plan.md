@@ -95,13 +95,13 @@ Stuck
 - [x] `chatbot.py`: `stuck_question`, `go_stuck`, `stuck_state`
 
 ## Stage 8: suggesting the outfit (~30 min)
-- [ ] `database.py`: `get_catalogue`, `get_fixed_outfit`, `get_profile_scores`
-- [ ] `word_lists.py`: `type_slots`, `slot_names`, `dress_code_order`
-- [ ] `outfit.py`: `preference_items`, `slot_order`, `happy_question`
-- [ ] `outfit.py`: `fits`, `candidates`: dropping filters step by step, decision 32
-- [ ] `outfit.py`: `best_score`, `pick_best`, `weather_layers`
-- [ ] `outfit.py`: `build_outfit`, `show_outfit`
-- [ ] `chatbot.py`: `suggest_outfit`
+- [x] `database.py`: `get_catalogue`, `get_fixed_outfit`, `get_profile_scores`
+- [x] `word_lists.py`: `type_slots`, `slot_names`, `dress_code_order`
+- [x] `outfit.py`: `preference_items`, `slot_order`, `happy_question`
+- [x] `outfit.py`: `fits`, `candidates`: dropping filters step by step, decision 32
+- [x] `outfit.py`: `best_score`, `pick_best`, `weather_layers`
+- [x] `outfit.py`: `build_outfit`, `show_outfit`
+- [x] `chatbot.py`: `suggest_outfit`
 
 ## Stage 9: swapping and saving (~25 min)
 - [ ] `word_lists.py`: `number_words`

@@ -839,9 +839,13 @@ def which_detail_state(user_input:str, state):
 # ---------------------------------------------------------------------------
 # Suggesting and saving the outfit
 # ---------------------------------------------------------------------------
+# Used by confirm_state(): makes the outfit once the details are confirmed, either the fixed outfit for a wedding,
+# funeral or graduation or one built from the catalogue, then shows it and waits for the user's verdict.
 def suggest_outfit(state):
     details = state['details']
+    # The clothing given in this task, otherwise the saved preference.
     preference = details.get('clothing', database.get_clothing_preference())
+    # Occasions without dress codes have a fixed outfit; a "mix" user chose its version (fixed_version).
     if details['occasion'] not in word_lists.occasion_dress_codes:
         version = details.get('fixed_version', preference)
         chosen = {}

@@ -1,7 +1,7 @@
 # COMP3074 Human-AI Interaction (University of Nottingham)
 
 Labs and coursework for this module. Lecturers: Dr Jeremie Clos, Prof. Joel Fischer, Dr Damian Eke.
-Current goal: the final coursework (wardrobe curation bot), due **9 December 2026**. The checkpoint (16 Nov) is past. Design decisions so far are in `docs/design-decisions.md` (decisions 23 onwards are the wardrobe transaction). Approach: build the most important functionality first, add extras only if time allows.
+Current goal: the final coursework (wardrobe curation bot), due **16 December 2026** (extended from 9 Dec). The checkpoint (16 Nov) is past. Design decisions so far are in `docs/design-decisions.md` (decisions 23 onwards are the wardrobe transaction). Approach: build the most important functionality first, add extras only if time allows.
 
 ## Where we are (updated 6 Dec 2026)
 Building the outfit transaction as a state machine in `chatbot.py` (decision 34). Commit `befe002`.
@@ -14,8 +14,8 @@ Building the outfit transaction as a state machine in `chatbot.py` (decision 34)
 - **Also done (28 Nov, committed):** reliability tests (routing, scripted conversations, a stress test; crash and routing fixes), rain tip removed again, all code comments removed (to be rewritten by hand), small talk extended (thanks, who are you, mood with negation, bye, compliments; random replies) because it was the weakest feature, known limitations listed (decision 35), structure kept as it is.
 - **Also done (commit `b4bb598`, 28 Nov):** checked against the brief's feature and design sections; added weather small talk and conversational markers ("First,", "Got it, …", "Last question:"); section labels (headings only) in the code; `docs/commenting-plan.md` (order to comment the functions in) and `docs/comments-guide.md` (style guide + key points per function).
 - **Functionality is complete.** Performance evaluation done 1–2 Dec (decisions 36–37); pilot-test fixes done (decision 38).
-- **Update 6 Dec: read `docs/handover.md` first.** It has the full current state, Hissan's standing rules (some were only in local memory on the other laptop), the commenting process, what's left (comments stages 8–10, zip + clean-copy test, usability study, report, video) and how to test on a scratch database copy. Comments: stages 1–7 of `docs/commenting-plan.md` are done.
-- **Pace:** about 9–11 h of work left on 6 Dec evening (breakdown and a 7–9 Dec schedule in `docs/handover.md` section 10). Test everything on a scratch copy (never touch the real `user_data/database.db`).
+- **Update 6 Dec: read `docs/handover.md` first.** It has the full current state, Hissan's standing rules (some were only in local memory on the other laptop), the commenting process, what's left (comments stages 8–10, zip + clean-copy test, usability study, report, video) and how to test on a scratch database copy. Comments: stages 1–8 of `docs/commenting-plan.md` are done (stage 8 on 9 Dec).
+- **Pace:** about 9–11 h of work left on 6 Dec evening (still true on 9 Dec; breakdown and a 9–16 Dec schedule in `docs/handover.md` section 10). Test everything on a scratch copy (never touch the real `user_data/database.db`).
 
 ## Rules for Claude (follow exactly)
 - `debug_test.py` is the only test file; blank it when its bug is fixed. Never create other test files.
@@ -85,7 +85,7 @@ Prompt design and conversational markers, context tracking, personalisation, err
 - `chatbot/data/`: the QA dataset CSV goes here (gitignored)
 - `docs/checkpoint-plan.md`: step-by-step checkpoint plan
 - `docs/design-decisions.md`: log of every design decision, Hissan's reasoning, lecture links, test results, and the AI use log. Update it whenever a decision is made
-- `docs/coursework-plan.md`: early ideas for the final coursework (wardrobe curation bot, due 9 December 2026). Not the final design; work on it only after the checkpoint and Labs 2–4
+- `docs/coursework-plan.md`: early ideas for the final coursework (wardrobe curation bot, due 16 December 2026). Not the final design; work on it only after the checkpoint and Labs 2–4
 - `docs/lab1-prep-activities.md`: Lab 1 prep sheet (local only, gitignored)
 - `labs/lab1/lab1_search_engine.py`: Lab 1 Part B search engine (B1–B5, B7 done; B6 pending)
 - `labs/lab0/lab0.py`, `labs/lab0/0_section6.py`: Lab 0 chatbot (name memory in `name.txt`)

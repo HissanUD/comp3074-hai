@@ -2,7 +2,7 @@
 
 Written on 6 Dec 2026 (evening) for the next Claude agent continuing this project on Hissan's other laptop. Read it once fully before doing anything, then use it as a reference. `CLAUDE.md` loads automatically and points here. Everything in it was checked against the code on 6 Dec (scans, targeted tests and two scripted conversations on a scratch database). **Not part of the submission:** leave it out of the project zip.
 
-**Deadline: 9 December 2026.** About 9–11 hours of work are left (section 10).
+**Deadline: 16 December 2026** (extended from 9 Dec). About 9–11 hours of work are left (section 10).
 
 ---
 
@@ -215,9 +215,9 @@ The `state` dict's 16 keys are commented in `main()`.
    - reply with a short summary of what was commented, what changed and what the test showed.
 
 ### 4.2 Progress
-- **Stages 1–7: done.**
-- **Stages 8–10:** none of their functions has a comment yet. Some only have a section label (`# ----`) directly above them, which a quick scan can mistake for a comment.
-- About 500 lines of function code are left: stage 8 ~170, stage 9 ~135, stage 10 ~200.
+- **Stages 1–8: done** (stage 8 on 9 Dec, with the two simpler versions in `candidates` and `build_outfit`).
+- **Stages 9–10:** none of their functions has a comment yet. Some only have a section label (`# ----`) directly above them, which a quick scan can mistake for a comment.
+- About 335 lines of function code are left: stage 9 ~135, stage 10 ~200.
 - `docs/comments-guide.md` Part 2 has the key points for stages 8–10, and they were checked against the code on 6 Dec. A few points for **finished** stages are out of date (`load_fixed_outfits` now empties the table with `DELETE` instead of dropping it; the offer gap is 3 inputs, or 6 after a no), which doesn't matter any more.
 
 ### 4.3 Order
@@ -225,7 +225,7 @@ Follow `docs/commenting-plan.md`. The stage 10 item "back in `route`: the delete
 
 ### 4.4 Remaining functions: what each does and the style changes it needs
 
-**Stage 8: suggesting the outfit** (the densest remaining stage; decision 32)
+**Stage 8: suggesting the outfit** (decision 32). **Done on 9 Dec**, including the `fits` style change and both density changes; the table is kept for reference.
 
 | Function | What it does | Style changes / points to raise |
 |---|---|---|
@@ -507,6 +507,13 @@ During the build Hissan worked faster than estimates (about 1.5–1.75×). The c
 
 | Day | Suggested work |
 |---|---|
-| 7 Dec | Rebuild the tester zip and send it with the CUQ form first (5.1, 5.2); then comment stages 8 and 9 |
-| 8 Dec | Stage 10, top-of-file comments, one conversation per stage; score the CUQ replies; start the report |
-| 9 Dec | Finish the report, record the video, build and check the submission zip, submit |
+Hissan got an **extension to 16 Dec** (told on 9 Dec). Nothing was done on 7–8 Dec, so the estimate above still stands.
+
+| Day | Suggested work |
+|---|---|
+| 9–10 Dec | Rebuild the tester zip and send it with the CUQ form first (5.1, 5.2); then comment stage 8 |
+| 11 Dec | Comment stages 9 and 10, top-of-file comments, one conversation per stage |
+| 12–13 Dec | Score the CUQ replies; write the report |
+| 14 Dec | Finish the report; record the video |
+| 15 Dec | Build and check the submission zip (clean-copy test) |
+| 16 Dec | Spare day; submit |

@@ -265,10 +265,12 @@ def save_clothing_preference(preference):
 # ---------------------------------------------------------------------------
 # Catalogue and fixed outfits
 # ---------------------------------------------------------------------------
+# Used by suggest_outfit(), the swap and the saved-outfit filters: returns every catalogue item as a dictionary.
 def get_catalogue():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
     cursor = connection.cursor()
+    # An item can have several dress codes and weathers (decision 33), so they're grouped by item id first (Lab 1).
     dress_codes = defaultdict(list)
     cursor.execute(
             '''SELECT ITEM_ID, DRESS_CODE FROM ITEM_DRESS_CODE
@@ -295,6 +297,7 @@ def get_catalogue():
     return items
 
 
+# Used by suggest_outfit(): returns the fixed outfit for an occasion and version as (slot, item) pairs.
 def get_fixed_outfit(occasion, clothing):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -312,6 +315,7 @@ def get_fixed_outfit(occasion, clothing):
 # ---------------------------------------------------------------------------
 # Profile scores
 # ---------------------------------------------------------------------------
+# Used by suggest_outfit() and the swap: returns the score of each item type (decision 30), all 0 for now (decision 35).
 def get_profile_scores():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -320,6 +324,7 @@ def get_profile_scores():
             '''SELECT ITEM_TYPE, SCORE FROM PROFILE
             '''
         )
+    # defaultdict(int), so a type with no score gets 0 instead of an error.
     scores = defaultdict(int)
     for item_type, score in cursor.fetchall():
         scores[item_type] = score

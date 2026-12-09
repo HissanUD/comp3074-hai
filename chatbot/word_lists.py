@@ -87,6 +87,8 @@ dress_code_words = {
     'business formal' : 'business formal',
     'formal' : 'business formal'
 }
+# Used by candidates(): the dress codes from sportiest to most formal, so the nearest ones can be tried when nothing
+# fits the exact dress code.
 dress_code_order = ['sporty', 'sporty casual', 'casual', 'smart casual', 'business casual', 'business formal']
 clothing_words = {
     'menswear' : 'menswear',
@@ -136,6 +138,7 @@ restart_words = ['everything', 'all of it', 'all', 'all of them', 'the lot', 'st
 # ---------------------------------------------------------------------------
 # Outfit slots
 # ---------------------------------------------------------------------------
+# Used by fits() and find_slot(): the part of the outfit each item type goes in, e.g. jeans are a bottom.
 type_slots = {
     't-shirt': 'top',
     'graphic t-shirt': 'top',
@@ -166,6 +169,7 @@ type_slots = {
     'raincoat': 'outer',
     'tights': 'legwear'
 }
+# Used whenever a slot is put in a sentence: how each slot is said to the user, e.g. "mid layer" for 'mid'.
 slot_names = {
     'top': 'top',
     'dress': 'dress',
