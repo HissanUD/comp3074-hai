@@ -217,7 +217,8 @@ The `state` dict's 16 keys are commented in `main()`.
 
 ### 4.2 Progress
 - **Stages 1–10: done** (stages 8–10 on 9 Dec). Hissan found the first stage 8 comments too long: keep headers to 1 line for small functions and database functions, like the earlier stages.
-- **Left ("At the end" in the plan):** a 1–3 line comment at the top of `database.py`, `outfit.py` and `word_lists.py`, and one conversation per stage.
+- **Top-of-file comments:** done on 9 Dec for every file.
+- **Left ("At the end" in the plan):** one conversation per stage.
 - `enumerate(..., start=1)` is fine (Hissan, 9 Dec): it's in his own Lab 1 search engine (`labs/lab1/lab1_search_engine.py`). Don't flag it again. Before calling something "not in the labs", also search his own lab files in `labs/`.
 - `docs/comments-guide.md` Part 2 has the key points for stages 8–10, and they were checked against the code on 6 Dec. A few points for **finished** stages are out of date (`load_fixed_outfits` now empties the table with `DELETE` instead of dropping it; the offer gap is 3 inputs, or 6 after a no), which doesn't matter any more.
 

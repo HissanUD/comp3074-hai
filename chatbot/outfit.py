@@ -1,3 +1,6 @@
+# The outfit task's logic and wording: finding the details in the input (slot filling), the questions and the
+# confirmation, building an outfit from the catalogue, swapping items and describing saved outfits.
+
 # ---------------------------------------------------------------------------
 # Imports
 # ---------------------------------------------------------------------------

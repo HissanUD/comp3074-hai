@@ -1,3 +1,6 @@
+# Every word list and dictionary the chatbot uses to understand the user (yes/no, outfit details, commands, slots,
+# small talk...), kept in one place so they can be changed without touching the logic.
+
 # ---------------------------------------------------------------------------
 # Yes and no
 # ---------------------------------------------------------------------------

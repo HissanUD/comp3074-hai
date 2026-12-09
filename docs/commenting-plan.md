@@ -118,5 +118,5 @@ Stuck
 - [x] back in `route`: the delete-word rules. Decision 32 "Step 6" (done with `route` in stage 2)
 
 ## At the end
-- [ ] A short comment at the top of each file saying what it's responsible for
+- [x] A short comment at the top of each file saying what it's responsible for
 - [ ] Run the bot once and try one conversation per stage

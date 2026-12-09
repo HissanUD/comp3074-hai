@@ -1,3 +1,6 @@
+# The chatbot's storage (SQLite, Lab 0): creates the tables (decision 33), loads the catalogue and fixed outfits from
+# their CSV files, and saves and reads the user's name, clothing preference, profile scores and saved outfits.
+
 # ---------------------------------------------------------------------------
 # Imports
 # ---------------------------------------------------------------------------
