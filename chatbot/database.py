@@ -361,10 +361,12 @@ def save_outfit(occasion, weather, outfit):
     connection.close()
 
 
+# Used by the saved-outfit handlers: returns every saved outfit with its items, newest first.
 def get_saved_outfits():
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
     cursor = connection.cursor()
+    # The items grouped by outfit id as {slot: item} (Lab 1).
     items = defaultdict(dict)
     cursor.execute(
             '''SELECT OUTFIT_ID, SLOT, ITEM FROM SAVED_OUTFIT_ITEMS
@@ -383,6 +385,7 @@ def get_saved_outfits():
     return outfits
 
 
+# Used by confirm_delete_state(): deletes a saved outfit, its items first, as they point to the outfit (decision 33).
 def delete_outfit(outfit_id):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')

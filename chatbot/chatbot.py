@@ -970,6 +970,8 @@ def choose_swap_state(user_input:str, state):
 # ---------------------------------------------------------------------------
 # Saved outfits: show, filter and delete
 # ---------------------------------------------------------------------------
+# Used by the show and delete handlers: finds the occasion and item filter in the input and returns the matching
+# saved outfits, the occasion and the label for the replies.
 def matching_outfits(user_input):
     catalogue = database.get_catalogue()
     occasion = outfit.find_details(user_input).get('occasion')
@@ -978,12 +980,14 @@ def matching_outfits(user_input):
     return matches, occasion, outfit.filter_label(occasion, item_filter)
 
 
+# Used by the show and delete handlers: says no saved outfits match and offers to plan one.
 def nothing_saved(state, occasion, label):
     if label:
         text = f"Sorry, you haven't saved any {label} outfits yet."
     else:
         text = "You haven't saved any outfits yet."
     state['mode'] = Mode.OFFER
+    # The occasion is kept, so a yes starts planning an outfit for it straight away (context tracking).
     if occasion:
         state['offer_details'] = {'occasion': occasion}
     else:
@@ -991,6 +995,8 @@ def nothing_saved(state, occasion, label):
     return f"Bot: {text} Would you like to plan one?"
 
 
+# Used by the show and delete handlers: lists the 5 most recent matches, or all of them if the input says "all".
+# Returns the text and the outfits shown.
 def outfit_list(user_input, matches, label):
     show_all = 'all' in user_input.lower().strip(' ?!.').split()
     if show_all:
@@ -1007,6 +1013,7 @@ def outfit_list(user_input, matches, label):
         lines = [f"Bot: Here are your saved {kind}:"]
     for number, saved in shown:
         lines.append(outfit.saved_line(number, saved))
+    # Tells the user how to see the rest (discoverability, Lecture 11).
     if len(shown) < len(matches):
         if label:
             all_request = f"show all my {label} outfits"
@@ -1016,19 +1023,25 @@ def outfit_list(user_input, matches, label):
     return '\n'.join(lines), shown
 
 
+# Used by normal_state() and collecting_state(): shows the saved outfits the user asks for ("show my work outfits").
 def show_outfits_handler(user_input:str, state, in_task=False):
     matches, occasion, label = matching_outfits(user_input)
     if not matches:
+        # In the middle of planning an outfit (in_task), there's no offer to plan one.
         if in_task:
             if label:
                 return f"Bot: Sorry, you haven't saved any {label} outfits yet."
             else:
                 return "Bot: You haven't saved any outfits yet."
-        return nothing_saved(state, occasion, label)
-    text, shown = outfit_list(user_input, matches, label)
-    return text
+        else:
+            return nothing_saved(state, occasion, label)
+    else:
+        text, shown = outfit_list(user_input, matches, label)
+        return text
 
 
+# Used by delete_outfit_handler() and choose_delete_state(): asks before deleting, as it can't be undone
+# (explicit confirmation, Lecture 11).
 def ask_delete(state, number, saved):
     state['mode'] = Mode.CONFIRM_DELETE
     state['delete_target'] = (number, saved)
@@ -1036,25 +1049,31 @@ def ask_delete(state, number, saved):
     return f"Bot: Delete outfit {number} ({outfit.saved_description(saved)})? This can't be undone."
 
 
+# Used by normal_state(): handles "delete an outfit". A number or a filter that matches one outfit goes straight
+# to the confirmation; several matches are listed for the user to choose from.
 def delete_outfit_handler(user_input:str, state):
     saved_outfits = database.get_saved_outfits()
     if not saved_outfits:
         return "Bot: You haven't saved any outfits yet."
+    # A number in the input ("delete outfit 2"), from 1 up to the number of saved outfits.
     number = outfit.find_number(user_input, list(range(1, len(saved_outfits) + 1)))
     if number is not None:
         return ask_delete(state, number, saved_outfits[number - 1])
     matches, occasion, label = matching_outfits(user_input)
     if not matches:
         return nothing_saved(state, occasion, label)
-    if len(matches) == 1:
+    elif len(matches) == 1:
         return ask_delete(state, matches[0][0], matches[0][1])
-    text, shown = outfit_list(user_input, matches, label)
-    state['mode'] = Mode.CHOOSE_DELETE
-    state['listed'] = shown
-    state['misses'] = 0
-    return text + "\nBot: Which one should I delete? Say its number, or none to keep them all."
+    # The outfits shown are kept, so the user can only pick one of them.
+    else:
+        text, shown = outfit_list(user_input, matches, label)
+        state['mode'] = Mode.CHOOSE_DELETE
+        state['listed'] = shown
+        state['misses'] = 0
+        return text + "\nBot: Which one should I delete? Say its number, or none to keep them all."
 
 
+# Used by the delete states: goes back to normal chat without deleting anything.
 def keep_outfits(state, text):
     state['mode'] = Mode.NORMAL
     state['listed'] = []
@@ -1062,12 +1081,14 @@ def keep_outfits(state, text):
     return text
 
 
+# Used by main(): handles the answer to "Which one should I delete?". A listed number goes to the confirmation;
+# after 3 misses nothing is deleted.
 def choose_delete_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     numbers = [number for number, saved in state['listed']]
     if answer in word_lists.cancel_words or answer in word_lists.keep_words or answer in word_lists.no_words:
         return keep_outfits(state, "Bot: No problem, I haven't deleted anything.")
-    if answer in word_lists.help_words:
+    elif answer in word_lists.help_words:
         return (f"Bot: Say the number of the outfit to delete, e.g. {numbers[0]}, or none to keep them all.")
     number = outfit.find_number(user_input, numbers)
     if number is not None:
@@ -1076,24 +1097,30 @@ def choose_delete_state(user_input:str, state):
                 return ask_delete(state, number, saved)
     state['misses'] += 1
     if state['misses'] < 3:
-        return f"Bot: Sorry, I didn't catch that. Which one should I delete: {outfit.join_or([str(n) for n in numbers])}? Or say none."
-    return keep_outfits(state, "Bot: Sorry, I'm still not sure, so I haven't deleted anything.")
+        number_texts = [str(n) for n in numbers]
+        return f"Bot: Sorry, I didn't catch that. Which one should I delete: {outfit.join_or(number_texts)}? Or say none."
+    # When the bot isn't sure, nothing is deleted.
+    else:
+        return keep_outfits(state, "Bot: Sorry, I'm still not sure, so I haven't deleted anything.")
 
 
+# Used by main(): handles the answer to "Delete outfit 2 (...)? This can't be undone.". Only a yes deletes it.
 def confirm_delete_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     number, saved = state['delete_target']
     if answer in word_lists.cancel_words or answer in word_lists.no_words:
         return keep_outfits(state, "Bot: No problem, I've kept it.")
-    if answer in word_lists.help_words:
+    elif answer in word_lists.help_words:
         return "Bot: Say yes to delete it, or no to keep it."
-    if is_yes(answer):
+    elif is_yes(answer):
         database.delete_outfit(saved['id'])
         return keep_outfits(state, f"Bot: Done, I've deleted outfit {number}.")
     state['misses'] += 1
     if state['misses'] < 3:
         return f"Bot: Sorry, should I delete outfit {number}? Please answer yes or no."
-    return keep_outfits(state, "Bot: Sorry, I'm still not sure, so I've kept it.")
+    # When the bot isn't sure, the outfit is kept.
+    else:
+        return keep_outfits(state, "Bot: Sorry, I'm still not sure, so I've kept it.")
 
 
 # ---------------------------------------------------------------------------

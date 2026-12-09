@@ -110,12 +110,12 @@ Stuck
 - [x] `chatbot.py`: `save_outfit`, `happy_state`, `choose_swap_state`
 
 ## Stage 10: saved outfits (~25 min)
-- [ ] `database.py`: `get_saved_outfits`, `delete_outfit`
-- [ ] `outfit.py`: `join_and`, `saved_description`, `saved_line`
-- [ ] `outfit.py`: `find_item_filter`, `filter_outfits`, `filter_label`, `find_number`
-- [ ] `chatbot.py`: `matching_outfits`, `nothing_saved`, `outfit_list`, `show_outfits_handler`
-- [ ] `chatbot.py`: `ask_delete`, `delete_outfit_handler`, `keep_outfits`, `choose_delete_state`, `confirm_delete_state`
-- [ ] back in `route`: the delete-word rules. Decision 32 "Step 6"
+- [x] `database.py`: `get_saved_outfits`, `delete_outfit`
+- [x] `outfit.py`: `join_and`, `saved_description`, `saved_line`
+- [x] `outfit.py`: `find_item_filter`, `filter_outfits`, `filter_label`, `find_number`
+- [x] `chatbot.py`: `matching_outfits`, `nothing_saved`, `outfit_list`, `show_outfits_handler`
+- [x] `chatbot.py`: `ask_delete`, `delete_outfit_handler`, `keep_outfits`, `choose_delete_state`, `confirm_delete_state`
+- [x] back in `route`: the delete-word rules. Decision 32 "Step 6" (done with `route` in stage 2)
 
 ## At the end
 - [ ] A short comment at the top of each file saying what it's responsible for

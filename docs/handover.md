@@ -216,9 +216,8 @@ The `state` dict's 16 keys are commented in `main()`.
    - reply with a short summary of what was commented, what changed and what the test showed.
 
 ### 4.2 Progress
-- **Stages 1–9: done** (stages 8 and 9 on 9 Dec). Hissan found the first stage 8 comments too long: keep headers to 1 line for small functions and database functions, like the earlier stages.
-- **Stage 10:** none of its functions has a comment yet. Some only have a section label (`# ----`) directly above them, which a quick scan can mistake for a comment.
-- About 200 lines of function code are left.
+- **Stages 1–10: done** (stages 8–10 on 9 Dec). Hissan found the first stage 8 comments too long: keep headers to 1 line for small functions and database functions, like the earlier stages.
+- **Left ("At the end" in the plan):** a 1–3 line comment at the top of `database.py`, `outfit.py` and `word_lists.py`, and one conversation per stage.
 - `enumerate(..., start=1)` is fine (Hissan, 9 Dec): it's in his own Lab 1 search engine (`labs/lab1/lab1_search_engine.py`). Don't flag it again. Before calling something "not in the labs", also search his own lab files in `labs/`.
 - `docs/comments-guide.md` Part 2 has the key points for stages 8–10, and they were checked against the code on 6 Dec. A few points for **finished** stages are out of date (`load_fixed_outfits` now empties the table with `DELETE` instead of dropping it; the offer gap is 3 inputs, or 6 after a no), which doesn't matter any more.
 
@@ -260,7 +259,7 @@ Follow `docs/commenting-plan.md`. The stage 10 item "back in `route`: the delete
 | `happy_state` | yes → save. A part / no / swap word → swap flow: fixed outfit gives "this outfit is a set"; no part named → which part?; a part not in the outfit; nothing else fits; otherwise → CHOOSE_SWAP with the list. Starts with yes → save. 3rd miss → saves anyway | cancel / help / yes → `if / elif / elif`; the swap block and the `is_yes` check → `if / elif`; inside the swap block: fixed / no slot / slot not in outfit → `if / elif / elif`, then `if not options: return` → `else:` around the rest; misses → `else` |
 | `choose_swap_state` | keep / no → HAPPY; a picked option → swapped and shown again; another part named → handled by `happy_state`; 3rd miss → keeps the item | cancel / help / keep → `if / elif / elif`; the `picked` and `other_slot` checks stay flat (work between); misses → `else:` around the last three lines |
 
-**Stage 10: saved outfits** (decision 32 "Step 6")
+**Stage 10: saved outfits** (decision 32 "Step 6"). **Done on 9 Dec**, including the style changes, `if / elif` for the two `continue`s in `filter_outfits` and `number_texts` in `choose_delete_state`; the table is kept for reference.
 
 | Function | What it does | Style changes / points to raise |
 |---|---|---|

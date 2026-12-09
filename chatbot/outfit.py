@@ -510,30 +510,37 @@ def swap_list(slot, current, options):
 # ---------------------------------------------------------------------------
 # Saved outfits
 # ---------------------------------------------------------------------------
+# Used by saved_description(): joins a list like a sentence, "a, b and c" (aggregation, Lab 3).
 def join_and(words):
     if len(words) == 1:
         return words[0]
-    return ', '.join(words[:-1]) + ' and ' + words[-1]
+    else:
+        return ', '.join(words[:-1]) + ' and ' + words[-1]
 
 
+# Used by saved_line() and ask_delete(): describes a saved outfit, e.g. "for work in cold weather: a, b and c".
 def saved_description(saved):
     text = f"for {occasion_phrases[saved['occasion']]}"
+    # Fixed outfits are saved with weather 'any', so the weather is left out for them.
     if saved['weather'] != 'any':
         text = text + f" in {saved['weather']} weather"
     items = [saved['items'][slot] for slot in slot_order if slot in saved['items']]
     return text + ": " + join_and(items)
 
 
+# Used by outfit_list(): one numbered line of the saved-outfit list.
 def saved_line(number, saved):
     return f"  {number}. {saved_description(saved).capitalize()}."
 
 
+# Used by matching_outfits(): finds an item name or type in the input ("show my outfits with jeans"), or None.
 def find_item_filter(user_input, catalogue):
     text = ' ' + user_input.lower().strip(' ?!.') + ' '
     filters = []
     for item in catalogue:
         filters.append(('name', item['name']))
         filters.append(('type', item['type']))
+    # Longest first, so the name "blue jeans" is found before the type "jeans"; only whole words match.
     filters.sort(key=lambda pair: len(pair[1]), reverse=True)
     for kind, value in filters:
         if ' ' + value + ' ' in text:
@@ -541,11 +548,14 @@ def find_item_filter(user_input, catalogue):
     return None
 
 
+# Used by matching_outfits(): keeps the saved outfits that match the occasion and the item filter, as
+# (number, outfit) pairs (decision 32, "Step 6").
 def filter_outfits(saved_outfits, occasion, item_filter, catalogue):
     types = {}
     for item in catalogue:
         types[item['name']] = item['type']
     matches = []
+    # Numbered over the full list, so an outfit keeps the same number in every view.
     for number, saved in enumerate(saved_outfits, start=1):
         if occasion is not None and saved['occasion'] != occasion:
             continue
@@ -554,12 +564,13 @@ def filter_outfits(saved_outfits, occasion, item_filter, catalogue):
             names = list(saved['items'].values())
             if kind == 'name' and value not in names:
                 continue
-            if kind == 'type' and value not in [types.get(name) for name in names]:
+            elif kind == 'type' and value not in [types.get(name) for name in names]:
                 continue
         matches.append((number, saved))
     return matches
 
 
+# Used by matching_outfits(): the filter words for the replies, e.g. "work", "jeans" or "work jeans".
 def filter_label(occasion, item_filter):
     words = []
     if occasion is not None:
@@ -569,9 +580,12 @@ def filter_label(occasion, item_filter):
     return ' '.join(words)
 
 
+# Used by delete_outfit_handler() and choose_delete_state(): the first number in the input that's in the allowed
+# list ("delete outfit 2"), or None.
 def find_number(user_input, allowed):
     for word in user_input.lower().strip(' ?!.').split():
         number = word_lists.number_words.get(word)
+        # number_words only goes up to 5, so larger numbers are compared with the allowed list as text.
         if number is None:
             for candidate in allowed:
                 if word == str(candidate):
