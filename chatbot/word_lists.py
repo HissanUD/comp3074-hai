@@ -202,6 +202,8 @@ swap_words = ['swap', 'swap something', 'swap one', 'change', 'change something'
               'different', 'not really', 'not quite', 'not yet']
 keep_words = ['none', 'none of them', 'neither', 'keep', 'keep it', 'keep that', 'keep mine',
               'keep the old one', 'keep the current one', 'no change']
+# Used by pick_option() and find_number(): numbers as digits or words. "one" is left out, as "the black one" would
+# pick option 1 (decision 32).
 number_words = {
     '1': 1, 'first': 1,
     '2': 2, 'two': 2, 'second': 2,

@@ -104,10 +104,10 @@ Stuck
 - [x] `chatbot.py`: `suggest_outfit`
 
 ## Stage 9: swapping and saving (~25 min)
-- [ ] `word_lists.py`: `number_words`
-- [ ] `outfit.py`: `find_slot`, `which_slot_question`, `alternatives`, `swap_list`, `pick_option`
-- [ ] `database.py`: `save_outfit`
-- [ ] `chatbot.py`: `save_outfit`, `happy_state`, `choose_swap_state`
+- [x] `word_lists.py`: `number_words`
+- [x] `outfit.py`: `find_slot`, `which_slot_question`, `alternatives`, `swap_list`, `pick_option`
+- [x] `database.py`: `save_outfit`
+- [x] `chatbot.py`: `save_outfit`, `happy_state`, `choose_swap_state`
 
 ## Stage 10: saved outfits (~25 min)
 - [ ] `database.py`: `get_saved_outfits`, `delete_outfit`

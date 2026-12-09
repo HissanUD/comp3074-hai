@@ -335,6 +335,7 @@ def get_profile_scores():
 # ---------------------------------------------------------------------------
 # Saved outfits
 # ---------------------------------------------------------------------------
+# Used by save_outfit() in chatbot.py: saves the outfit and its items in the two saved-outfit tables (decision 33).
 def save_outfit(occasion, weather, outfit):
     create_tables()
     connection = sqlite3.connect(f'{this_path}/user_data/database.db')
@@ -344,6 +345,7 @@ def save_outfit(occasion, weather, outfit):
             ''',
             (occasion, weather)
         )
+    # The id of the outfit just added, so each item can be linked to it.
     cursor.execute(
             '''SELECT MAX(ID) FROM SAVED_OUTFITS
             '''

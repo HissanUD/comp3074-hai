@@ -452,6 +452,7 @@ def build_outfit(details, preference, items, scores):
     return outfit, notes
 
 
+# Used by happy_state(): up to 5 other items that fit the same slot and details, highest score first.
 def alternatives(slot, current, details, preference, items, scores):
     found, dropped = candidates(slot, details, preference, items)
     others = [item for item in found if item['name'] != current]
@@ -474,23 +475,30 @@ def show_outfit(outfit, notes):
 # ---------------------------------------------------------------------------
 # Swapping
 # ---------------------------------------------------------------------------
+# Used by happy_state() and choose_swap_state(): finds the part of the outfit the user names, from a slot word
+# ("shoes", "jacket") or an item type ("jeans" is a bottom), or returns None.
 def find_slot(user_input):
     tokens = preprocessing.preprocess_intent(user_input)
+    # Spaces at both ends, so only whole words match (as in find_details()).
     text = ' ' + ' '.join(tokens) + ' '
     pairs = list(word_lists.slot_words.items()) + list(word_lists.type_slots.items())
+    # Longest first, so "outer layer" is tried before "layer" (the mid layer).
     pairs.sort(key=lambda pair: len(pair[0]), reverse=True)
     for word, slot in pairs:
+        # Each word is preprocessed like the input, so both are lemmatised the same way.
         word_text = ' '.join(preprocessing.preprocess_intent(word))
         if ' ' + word_text + ' ' in text:
             return slot
     return None
 
 
+# Used by happy_state(): asks which part to swap, listing only the parts this outfit has (aggregation, Lab 3).
 def which_slot_question(outfit):
     names = [word_lists.slot_names[slot] for slot in slot_order if slot in outfit]
     return f"Bot: Which part would you like to swap: {join_or(names)}?"
 
 
+# Used by happy_state() and choose_swap_state(): shows the other options numbered from 1, and how to keep the item.
 def swap_list(slot, current, options):
     lines = [f"Bot: Here are some other options for the {word_lists.slot_names[slot]}:"]
     for number, option in enumerate(options, start=1):
@@ -576,11 +584,14 @@ def find_number(user_input, allowed):
 # ---------------------------------------------------------------------------
 # Swapping: picking an option
 # ---------------------------------------------------------------------------
+# Used by choose_swap_state(): returns the option the user picked, by name or by number ("2", "second"), or None.
 def pick_option(user_input, options):
     answer = user_input.lower().strip(' ?!.')
+    # Names are tried longest first, so a short name isn't found inside a longer one.
     for option in sorted(options, key=len, reverse=True):
         if option in answer:
             return option
+    # A number only counts if it's on the list (with 2 options, "3" is a miss).
     for word in answer.split():
         if word in word_lists.number_words and word_lists.number_words[word] <= len(options):
             return options[word_lists.number_words[word] - 1]

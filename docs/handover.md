@@ -34,7 +34,8 @@ Written on 6 Dec 2026 (evening) for the next Claude agent continuing this projec
 - **Lab-sheets-only:** use only what Labs 0–4 teach, plus the approved extras listed under "Allowed tools" in `CLAUDE.md` (`range`, dict `.items()` / `.values()` / `.keys()`, `random.choice`, `enum`, `csv`, `os.path`, `sort(key=len)`, `strip()` with arguments, type hints…).
   - If something isn't on the list: say so, give the lab-based way first, and use it only if he agrees.
   - **Not to be used:** `bool()`, `max()`, `rstrip()`.
-  - A scan on 6 Dec found nothing outside the list in the remaining code. One thing to check with him: `enumerate(..., start=1)` (see 4.4).
+  - A scan on 6 Dec found nothing outside the list in the remaining code. `enumerate(..., start=1)` is fine: it's in his own Lab 1 code (decided 9 Dec).
+  - Before calling anything "not in the labs", also search his own lab files in `labs/`.
 
 ### 1.2 Code style
 - Simple loops and if/else, plain variable names, no clever one-liners, no optimising for efficiency.
@@ -215,9 +216,10 @@ The `state` dict's 16 keys are commented in `main()`.
    - reply with a short summary of what was commented, what changed and what the test showed.
 
 ### 4.2 Progress
-- **Stages 1–8: done** (stage 8 on 9 Dec, with the two simpler versions in `candidates` and `build_outfit`).
-- **Stages 9–10:** none of their functions has a comment yet. Some only have a section label (`# ----`) directly above them, which a quick scan can mistake for a comment.
-- About 335 lines of function code are left: stage 9 ~135, stage 10 ~200.
+- **Stages 1–9: done** (stages 8 and 9 on 9 Dec). Hissan found the first stage 8 comments too long: keep headers to 1 line for small functions and database functions, like the earlier stages.
+- **Stage 10:** none of its functions has a comment yet. Some only have a section label (`# ----`) directly above them, which a quick scan can mistake for a comment.
+- About 200 lines of function code are left.
+- `enumerate(..., start=1)` is fine (Hissan, 9 Dec): it's in his own Lab 1 search engine (`labs/lab1/lab1_search_engine.py`). Don't flag it again. Before calling something "not in the labs", also search his own lab files in `labs/`.
 - `docs/comments-guide.md` Part 2 has the key points for stages 8–10, and they were checked against the code on 6 Dec. A few points for **finished** stages are out of date (`load_fixed_outfits` now empties the table with `DELETE` instead of dropping it; the offer gap is 3 inputs, or 6 after a no), which doesn't matter any more.
 
 ### 4.3 Order
@@ -243,7 +245,7 @@ Follow `docs/commenting-plan.md`. The stage 10 item "back in `route`: the delete
 | `show_outfit` | One line per slot in `slot_order`, the notes, then `happy_question` | none |
 | `chatbot.suggest_outfit` | A fixed outfit from the database (version = `fixed_version` or the preference) or `build_outfit`; stores it; → HAPPY | none (already if/else) |
 
-**Stage 9: swapping and saving**
+**Stage 9: swapping and saving.** **Done on 9 Dec**, including the style changes and `details.get('weather', 'any')`; `enumerate(..., start=1)` stays. The table is kept for reference.
 
 | Function | What it does | Style changes / points to raise |
 |---|---|---|
@@ -251,7 +253,7 @@ Follow `docs/commenting-plan.md`. The stage 10 item "back in `route`: the delete
 | `find_slot` | The slot the user names, from slot words ("jacket", "shoes") and item types ("blazer", "jeans"), lemmatised like the input; longest first, whole words | none (return inside a loop) |
 | `which_slot_question` | "Which part would you like to swap: top, bottom or shoes?", from the outfit's own slots | none |
 | `alternatives` | Up to 5 other items that fit the slot, highest score first (the sort is stable, so catalogue order among ties) | none |
-| `swap_list` | A numbered list + "Or say none to keep the …" | check with Hissan that `enumerate(..., start=1)` is fine (`start=` isn't obviously in Lab 1; also used in `filter_outfits` and `evaluate_qa.py`) |
+| `swap_list` | A numbered list + "Or say none to keep the …" | none (`enumerate(..., start=1)` is fine: it's in Hissan's Lab 1 code) |
 | `pick_option` | Picks an option by name first (longest first), then by number word | none |
 | `database.save_outfit` | Inserts the outfit row, reads its id with SQL `MAX(ID)` (SQL, not Python's banned `max()`), then one row per item | none |
 | `chatbot.save_outfit` | Saves, clears the task, sets `outfit_made = True` (no more offers this session) → NORMAL | `details.get('weather') or 'any'` is a one-line `or` trick: offer `details.get('weather', 'any')` (`dict.get` default, Lab 3). Same result, because the weather is never stored as `None` (checked 6 Dec) |

@@ -861,12 +861,15 @@ def suggest_outfit(state):
     return outfit.show_outfit(chosen, notes)
 
 
+# Used by happy_state(): saves the outfit, clears the task and goes back to normal chat.
 def save_outfit(state, opening):
     details = state['details']
-    database.save_outfit(details['occasion'], details.get('weather') or 'any', state['outfit'])
+    # Fixed outfits have no weather, so they're saved with 'any'.
+    database.save_outfit(details['occasion'], details.get('weather', 'any'), state['outfit'])
     state['mode'] = Mode.NORMAL
     state['details'] = {}
     state['outfit'] = None
+    # No more outfit offers this session (decision 26).
     state['outfit_made'] = True
     state['offer_count'] = 0
     return opening + " Can I help you with anything else?"
@@ -875,24 +878,28 @@ def save_outfit(state, opening):
 # ---------------------------------------------------------------------------
 # Dialogue states: happy with outfit and choose swap
 # ---------------------------------------------------------------------------
+# Used by main(): handles the answer to "Happy with this, or want to swap something?". A yes saves the outfit, a part
+# of the outfit (or a no) starts a swap, and after 3 misses the outfit is saved anyway (decision 32).
 def happy_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     chosen = state['outfit']
     fixed = state['details']['occasion'] not in word_lists.occasion_dress_codes
     if answer in word_lists.cancel_words:
         return stop_outfit(state)
-    if answer in word_lists.help_words:
+    elif answer in word_lists.help_words:
         return ("Bot: Say yes and I'll save this outfit, or tell me which part to swap, e.g. the shoes.\n"
                 + outfit.happy_question)
-    if answer in word_lists.yes_words:
+    elif answer in word_lists.yes_words:
         return save_outfit(state, "Bot: Great, I've saved this outfit for you.")
     slot = outfit.find_slot(user_input)
+    # A part of the outfit, a no or a swap word ("change something") all start a swap.
     if slot is not None or answer in word_lists.no_words or answer in word_lists.swap_words:
         if fixed:
             return "Bot: Sorry, this outfit is a set, so its items can't be swapped.\n" + outfit.happy_question
-        if slot is None:
+        # No part named yet, so the bot asks which one.
+        elif slot is None:
             return outfit.which_slot_question(chosen)
-        if slot not in chosen:
+        elif slot not in chosen:
             return (f"Bot: There's no {word_lists.slot_names[slot]} in this outfit.\n"
                     + outfit.which_slot_question(chosen))
         details = state['details']
@@ -902,19 +909,26 @@ def happy_state(user_input:str, state):
         if not options:
             return (f"Bot: Sorry, nothing else fits this outfit for the {word_lists.slot_names[slot]}.\n"
                     + outfit.happy_question)
-        state['mode'] = Mode.CHOOSE_SWAP
-        state['swap_slot'] = slot
-        state['swap_options'] = options
-        state['misses'] = 0
-        return outfit.swap_list(slot, chosen[slot], options)
-    if is_yes(answer):
+        # The slot and the options are kept, so the next answer can be matched to the list (context tracking).
+        else:
+            state['mode'] = Mode.CHOOSE_SWAP
+            state['swap_slot'] = slot
+            state['swap_options'] = options
+            state['misses'] = 0
+            return outfit.swap_list(slot, chosen[slot], options)
+    # A longer yes, e.g. "yes looks good".
+    elif is_yes(answer):
         return save_outfit(state, "Bot: Great, I've saved this outfit for you.")
     state['misses'] += 1
     if state['misses'] < 3:
         return "Bot: Sorry, I didn't catch that. Happy with this outfit? Say yes, or tell me what to swap, e.g. the shoes."
-    return save_outfit(state, "Bot: I'll save this one for you, you can always ask for another.")
+    # After 3 misses the outfit is saved anyway, so the user isn't stuck (escalating reprompts, Lecture 11).
+    else:
+        return save_outfit(state, "Bot: I'll save this one for you, you can always ask for another.")
 
 
+# Used by main(): handles the answer to the numbered list of other options. A pick swaps the item, "none" keeps it,
+# and naming another part starts swapping that part instead.
 def choose_swap_state(user_input:str, state):
     answer = user_input.lower().strip(' ?!.')
     slot = state['swap_slot']
@@ -923,19 +937,21 @@ def choose_swap_state(user_input:str, state):
     current = chosen[slot]
     if answer in word_lists.cancel_words:
         return stop_outfit(state)
-    if answer in word_lists.help_words:
+    elif answer in word_lists.help_words:
         return ("Bot: Say the number or the name of the one you'd like, or none to keep the current one.\n"
                 + outfit.swap_list(slot, current, options))
-    if answer in word_lists.keep_words or answer in word_lists.no_words:
+    elif answer in word_lists.keep_words or answer in word_lists.no_words:
         state['mode'] = Mode.HAPPY
         state['misses'] = 0
         return f"Bot: No problem, I'll keep the {current}.\n" + outfit.happy_question
     picked = outfit.pick_option(user_input, options)
+    # The whole outfit is shown again, so the user sees the result before saying yes.
     if picked:
         chosen[slot] = picked
         state['mode'] = Mode.HAPPY
         state['misses'] = 0
         return outfit.show_outfit(chosen, [])
+    # Another part named ("change the bottom"): happy_state() starts the swap for that part.
     other_slot = outfit.find_slot(user_input)
     if other_slot is not None and other_slot != slot:
         state['mode'] = Mode.HAPPY
@@ -944,9 +960,11 @@ def choose_swap_state(user_input:str, state):
     state['misses'] += 1
     if state['misses'] < 3:
         return "Bot: Sorry, I didn't catch that.\n" + outfit.swap_list(slot, current, options)
-    state['mode'] = Mode.HAPPY
-    state['misses'] = 0
-    return f"Bot: Sorry, I'm still not sure, so I'll keep the {current}.\n" + outfit.happy_question
+    # After 3 misses the current item is kept, and the bot goes back to the happy question.
+    else:
+        state['mode'] = Mode.HAPPY
+        state['misses'] = 0
+        return f"Bot: Sorry, I'm still not sure, so I'll keep the {current}.\n" + outfit.happy_question
 
 
 # ---------------------------------------------------------------------------
