@@ -14,7 +14,7 @@ Building the outfit transaction as a state machine in `chatbot.py` (decision 34)
 - **Also done (28 Nov, committed):** reliability tests (routing, scripted conversations, a stress test; crash and routing fixes), rain tip removed again, all code comments removed (to be rewritten by hand), small talk extended (thanks, who are you, mood with negation, bye, compliments; random replies) because it was the weakest feature, known limitations listed (decision 35), structure kept as it is.
 - **Also done (commit `b4bb598`, 28 Nov):** checked against the brief's feature and design sections; added weather small talk and conversational markers ("First,", "Got it, …", "Last question:"); section labels (headings only) in the code; `docs/commenting-plan.md` (order to comment the functions in) and `docs/comments-guide.md` (style guide + key points per function).
 - **Functionality is complete.** Performance evaluation done 1–2 Dec (decisions 36–37); pilot-test fixes done (decision 38).
-- **Update 6 Dec: read `docs/handover.md` first.** It has the full current state, Hissan's standing rules (some were only in local memory on the other laptop), the commenting process, what's left (comments stages 8–10, zip + clean-copy test, usability study, report, video) and how to test on a scratch database copy. Comments: stages 1–10 of `docs/commenting-plan.md` are done (stages 8–10 on 9 Dec); top-of-file comments done too; only a final run-through (one conversation per stage) is left.
+- **Update 6 Dec: read `docs/handover.md` first.** It has the full current state, Hissan's standing rules (some were only in local memory on the other laptop), the commenting process, what's left (comments stages 8–10, zip + clean-copy test, usability study, report, video) and how to test on a scratch database copy. Comments: stages 1–10 of `docs/commenting-plan.md` are done (stages 8–10 on 9 Dec); top-of-file comments and the final run-through (11 Dec) done too, so the commenting plan is finished. Next: tester zip + CUQ study, report, video, submission zip.
 - **Pace:** about 9–11 h of work left on 6 Dec evening (still true on 9 Dec; breakdown and a 9–16 Dec schedule in `docs/handover.md` section 10). Test everything on a scratch copy (never touch the real `user_data/database.db`).
 
 ## Rules for Claude (follow exactly)
@@ -86,6 +86,8 @@ Prompt design and conversational markers, context tracking, personalisation, err
 - `docs/checkpoint-plan.md`: step-by-step checkpoint plan
 - `docs/design-decisions.md`: log of every design decision, Hissan's reasoning, lecture links, test results, and the AI use log. Update it whenever a decision is made
 - `docs/coursework-plan.md`: early ideas for the final coursework (wardrobe curation bot, due 16 December 2026). Not the final design; work on it only after the checkpoint and Labs 2–4
+- `docs/report-guide.md`: offline guide for writing the report (structure, made-up examples, checked facts per section); Hissan writes the report text himself
+- `docs/usability-test-1.md`: tester 1's two sessions and spoken feedback (11 Dec)
 - `docs/lab1-prep-activities.md`: Lab 1 prep sheet (local only, gitignored)
 - `labs/lab1/lab1_search_engine.py`: Lab 1 Part B search engine (B1–B5, B7 done; B6 pending)
 - `labs/lab0/lab0.py`, `labs/lab0/0_section6.py`: Lab 0 chatbot (name memory in `name.txt`)

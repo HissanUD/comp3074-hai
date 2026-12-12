@@ -119,4 +119,4 @@ Stuck
 
 ## At the end
 - [x] A short comment at the top of each file saying what it's responsible for
-- [ ] Run the bot once and try one conversation per stage
+- [x] Run the bot once and try one conversation per stage
